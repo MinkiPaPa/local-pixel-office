@@ -11,7 +11,8 @@
 | [images/office-canvas.png](images/office-canvas.png) | 번들 스프라이트로 합성한 오피스 미리보기 |
 | [images/app-icon.png](images/app-icon.png) | 앱 아이콘 |
 
-> 메인/채팅 화면 이미지는 README 미리보기용입니다. 실제 UI는 버전·테마·에이전트 구성에 따라 다를 수 있습니다.
+> `screenshot-main.png` / `screenshot-chat.png`는 실행 중인 `.app` 창을 캡처한 실기기 스크린샷입니다.  
+> `office-canvas.png`는 번들 스프라이트 합성 미리보기입니다.
 
 ## 릴리즈
 

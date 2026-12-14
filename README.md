@@ -8,7 +8,7 @@ macOS용 **픽셀 아트 가상 오피스**에서 로컬 LLM([Ollama](https://ol
 채팅 · RAG · MCP(터미널/엑셀/메일/VS Code/Jamf)를 한 화면에 모았습니다.
 
 <p align="center">
-  <img src="docs/images/screenshot-main.png" alt="Local Pixel Office 메인 화면" width="900" />
+  <img src="docs/images/screenshot-main.png" alt="Local Pixel Office 메인 화면 (실기기 캡처)" width="900" />
 </p>
 
 <p align="center">
