@@ -1,0 +1,38 @@
+# Local Pixel Office CI / 지속 통합
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+defaults:
+  run:
+    working-directory: python-app
+
+jobs:
+  test:
+    name: pytest + ruff
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: python-app/pyproject.toml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff
+        run: ruff check local_pixel_office tests
+
+      - name: Pytest
+        run: pytest --cov=local_pixel_office --cov-report=term-missing

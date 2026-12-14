@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "local-pixel-office-echo": {
+      "command": "/ABSOLUTE/PATH/TO/python-app/.venv/bin/python",
+      "args": ["-m", "local_pixel_office.mcp.servers.echo_server"]
+    },
+    "local-pixel-office": {
+      "command": "/ABSOLUTE/PATH/TO/python-app/.venv/bin/python",
+      "args": ["-m", "local_pixel_office.mcp.servers.office_server"]
+    },
+    "local-excel": {
+      "command": "/ABSOLUTE/PATH/TO/python-app/.venv/bin/python",
+      "args": ["-m", "local_pixel_office.mcp.servers.excel_server"]
+    },
+    "local-mail": {
+      "command": "/ABSOLUTE/PATH/TO/python-app/.venv/bin/python",
+      "args": ["-m", "local_pixel_office.mcp.servers.mail_server"]
+    },
+    "local-vscode": {
+      "command": "/ABSOLUTE/PATH/TO/python-app/.venv/bin/python",
+      "args": ["-m", "local_pixel_office.mcp.servers.vscode_server"]
+    },
+    "jamf": {
+      "url": "https://developer.jamf.com/mcp"
+    }
+  }
+}

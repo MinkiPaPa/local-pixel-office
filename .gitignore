@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+*.tmp
+
+# macOS
+.DS_Store
+
+# App data (local)
+.local-pixel-office/
+
+# IDE
+.idea/
+.vscode/
+
+# Secrets / local env
+.env
+.env.*
+*.pem

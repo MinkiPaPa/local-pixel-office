@@ -1,0 +1,91 @@
+"""오피스 렌더링 상수 / Office rendering constants."""
+
+TILE_SIZE = 16
+DEFAULT_COLS = 20
+DEFAULT_ROWS = 11
+
+WALK_SPEED_PX_PER_SEC = 48.0
+WALK_FRAME_DURATION_SEC = 0.15
+TYPE_FRAME_DURATION_SEC = 0.3
+WANDER_PAUSE_MIN_SEC = 2.0
+WANDER_PAUSE_MAX_SEC = 12.0
+WANDER_MOVES_BEFORE_REST_MIN = 3
+WANDER_MOVES_BEFORE_REST_MAX = 6
+
+FALLBACK_FLOOR_COLOR = "#3d4f5f"
+WALL_COLOR = "#2a3540"
+VOID_COLOR = "#1a1a2e"
+
+# 캐릭터 팔레트 (6종) / Character palettes
+CHARACTER_COLORS = [
+    "#6758FF",
+    "#15E4BF",
+    "#FF5353",
+    "#FFB347",
+    "#87CEEB",
+    "#FF69B4",
+]
+
+CHARACTER_SITTING_OFFSET_PX = 6
+CHAR_ROW_HEIGHT_PX = 32
+CHARACTER_PALETTE_COUNT = 6
+CHARACTER_ROLE_NAMES = ("리더", "실장", "팀장", "대리", "사원", "인턴")
+ADD_AGENT_CHARACTER_PREVIEW_ZOOM = 2
+ADD_AGENT_PICKER_WIDTH_PX = 108
+ADD_AGENT_PICKER_HEIGHT_PX = 124
+ADD_AGENT_PICKER_SPRITE_BOTTOM_Y_PX = 78
+ADD_AGENT_PICKER_LABEL_Y_PX = 84
+ADD_AGENT_PICKER_SUBTITLE_Y_PX = 100
+
+# 가구 이동 차단 카테고리 / Furniture category that blocks character walking
+FURNITURE_BLOCK_CATEGORY = "desks"
+
+# 화분·식물 가구 (캐릭터 통과 불가) / Potted plants that block character walking
+FURNITURE_BLOCK_PLANT_TYPES = frozenset({
+    "POT",
+    "PLANT",
+    "PLANT_2",
+    "LARGE_PLANT",
+    "CACTUS",
+})
+
+# PC 앞 작업 좌석 탐색 거리 / Max tiles between chair and PC for workstation
+PC_WORKSTATION_MAX_DISTANCE = 8
+PC_WORKSTATION_MIN_DISTANCE = 1
+
+# 책상 위 표면 아이템 z-sort 오프셋 / Z-sort boost for surface-placed items
+SURFACE_Z_SORT_OFFSET = 0.5
+
+ZOOM_MIN = 1
+ZOOM_MAX = 8
+ZOOM_DEFAULT = 2
+ZOOM_FIT_PADDING = 1.15
+OFFICE_VIEW_HORIZONTAL_MARGIN_PX = 20
+OFFICE_TICK_MS = 33
+OFFICE_IDLE_TICK_MS = 250
+
+# 에이전트 선택 머리 위 마커 / Selection marker above character head
+SELECTION_MARKER_COLOR = "#15E4BF"
+SELECTION_MARKER_BORDER_COLOR = "#0a0a14"
+SELECTION_MARKER_BASE_SIZE_PX = 8
+SELECTION_MARKER_OFFSET_ABOVE_HEAD_PX = 6
+SELECTION_MARKER_OFFSET_ABOVE_BUBBLE_PX = 22
+
+# 유휴 말풍선 / Idle speech bubbles when agent is not working
+IDLE_BUBBLE_DISPLAY_SEC = 5.5
+IDLE_BUBBLE_COOLDOWN_MIN_SEC = 14.0
+IDLE_BUBBLE_COOLDOWN_MAX_SEC = 30.0
+IDLE_BUBBLE_INITIAL_DELAY_MAX_SEC = 8.0
+
+# 작업 완료 후 작업 좌석 유지 시간 / Hold workstation after task completion
+AGENT_WORKSTATION_HOLD_SEC = 30.0
+
+# 말풍선 스타일 / Speech bubble styling (matches pixel UI theme)
+BUBBLE_BG_COLOR = "#1e1e2e"
+BUBBLE_BORDER_COLOR = "#15E4BF"
+BUBBLE_TEXT_COLOR = "#cdd6f4"
+BUBBLE_BORDER_WIDTH_PX = 2
+BUBBLE_PAD_X_PX = 6
+BUBBLE_PAD_Y_PX = 4
+BUBBLE_GAP_ABOVE_HEAD_PX = 6
+BUBBLE_FONT_SIZE_PT = 14
