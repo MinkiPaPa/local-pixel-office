@@ -138,51 +138,70 @@ class MainWindow(
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
 
-        toolbar = QHBoxLayout()
-        toolbar.setContentsMargins(8, 8, 8, 4)
+        toolbar_host = QWidget()
+        toolbar_host.setObjectName("topToolbar")
+        toolbar = QHBoxLayout(toolbar_host)
+        toolbar.setContentsMargins(12, 10, 12, 10)
+        toolbar.setSpacing(8)
+
+        # 브랜드 타이틀 (레퍼런스: 좌측) / Brand title on the left like the mock
+        self.brand_label = QLabel(APP_NAME)
+        self.brand_label.setObjectName("brandLabel")
+        toolbar.addWidget(self.brand_label)
+
+        toolbar.addStretch()
 
         self.add_agent_btn = QPushButton("+ Agent")
+        self.add_agent_btn.setObjectName("primaryButton")
         self.add_agent_btn.setToolTip(f"새 Ollama 에이전트 추가 (최대 {MAX_AGENTS}명)")
         toolbar.addWidget(self.add_agent_btn)
 
         self.layout_btn = QPushButton("Layout")
+        self.layout_btn.setObjectName("ghostButton")
         self.layout_btn.setCheckable(True)
         self.layout_btn.setToolTip("오피스 레이아웃 편집 모드")
         toolbar.addWidget(self.layout_btn)
 
         self.seat_btn = QPushButton("좌석 변경")
+        self.seat_btn.setObjectName("ghostButton")
         self.seat_btn.setEnabled(False)
         self.seat_btn.setToolTip("선택한 에이전트의 좌석을 변경합니다")
         toolbar.addWidget(self.seat_btn)
 
-        toolbar.addStretch()
-
-        self.asset_label = QLabel("")
-        toolbar.addWidget(self.asset_label)
-
-        self.zoom_label = QLabel(f"Zoom: {self.office_state.zoom}x")
-        toolbar.addWidget(self.zoom_label)
-
-        self.settings_btn = QPushButton("설정")
+        self.settings_btn = QPushButton("Settings")
+        self.settings_btn.setObjectName("ghostButton")
         toolbar.addWidget(self.settings_btn)
 
         self.rag_btn = QPushButton("RAG")
+        self.rag_btn.setObjectName("ghostButton")
         self.rag_btn.setToolTip("로컬 지식 베이스 관리")
         toolbar.addWidget(self.rag_btn)
 
         self.mcp_btn = QPushButton("MCP")
+        self.mcp_btn.setObjectName("ghostButton")
         self.mcp_btn.setToolTip("로컬 MCP 서버 설정")
         toolbar.addWidget(self.mcp_btn)
 
         self.logs_btn = QPushButton("LOGS")
+        self.logs_btn.setObjectName("ghostButton")
         self.logs_btn.setToolTip("Ollama 서버 로그 보기 (~/.ollama/logs)")
         toolbar.addWidget(self.logs_btn)
 
         self.mail_inbox_btn = QPushButton("MAIL")
+        self.mail_inbox_btn.setObjectName("ghostButton")
         self.mail_inbox_btn.setToolTip("Mail 받은편지함 최신 메일 확인")
         toolbar.addWidget(self.mail_inbox_btn)
 
-        root.addLayout(toolbar)
+        self.asset_label = QLabel("")
+        self.asset_label.setStyleSheet("color: #565f89;")
+        self.asset_label.setVisible(False)
+        toolbar.addWidget(self.asset_label)
+
+        # 내부 줌 상태용 (푸터에 퍼센트 표시) / Hidden zoom state; footer shows percent
+        self.zoom_label = QLabel(f"Zoom: {self.office_state.zoom}x")
+        self.zoom_label.setVisible(False)
+
+        root.addWidget(toolbar_host)
 
         self.layout_toolbar = LayoutToolbar()
         self.layout_toolbar.setVisible(False)
@@ -190,9 +209,40 @@ class MainWindow(
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         self._splitter = splitter
+        office_wrap = QWidget()
+        office_wrap.setObjectName("officePanel")
+        office_layout = QVBoxLayout(office_wrap)
+        office_layout.setContentsMargins(8, 8, 8, 8)
+        office_layout.setSpacing(6)
         self.office_widget = OfficeWidget(self.office_state, self.layout_editor)
         self.office_widget.setMinimumWidth(OFFICE_PANEL_MIN_WIDTH)
-        splitter.addWidget(self.office_widget)
+        office_layout.addWidget(self.office_widget, stretch=1)
+        office_footer = QHBoxLayout()
+        self.office_status_label = QLabel("상태: ● 확인 중")
+        self.office_status_label.setObjectName("statusChip")
+        office_footer.addWidget(self.office_status_label)
+        office_footer.addStretch(1)
+        self.zoom_out_btn = QPushButton("−")
+        self.zoom_out_btn.setObjectName("ghostButton")
+        self.zoom_out_btn.setFixedWidth(36)
+        self.zoom_out_btn.clicked.connect(lambda: self._nudge_zoom(-1))
+        office_footer.addWidget(self.zoom_out_btn)
+        # 레퍼런스: 100% 표기 / Percent zoom readout like the mock
+        self.zoom_percent_label = QLabel(f"{self.office_state.zoom * 100}%")
+        self.zoom_percent_label.setStyleSheet("color: #a9b1d6; min-width: 48px;")
+        self.zoom_percent_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        office_footer.addWidget(self.zoom_percent_label)
+        self.zoom_reset_btn = QPushButton("Reset")
+        self.zoom_reset_btn.setObjectName("ghostButton")
+        self.zoom_reset_btn.clicked.connect(self._reset_office_zoom)
+        office_footer.addWidget(self.zoom_reset_btn)
+        self.zoom_in_btn = QPushButton("+")
+        self.zoom_in_btn.setObjectName("ghostButton")
+        self.zoom_in_btn.setFixedWidth(36)
+        self.zoom_in_btn.clicked.connect(lambda: self._nudge_zoom(1))
+        office_footer.addWidget(self.zoom_in_btn)
+        office_layout.addLayout(office_footer)
+        splitter.addWidget(office_wrap)
 
         self.chat_panel = ChatPanel(self.agent_manager)
         self.chat_panel.setMinimumWidth(CHAT_PANEL_MIN_WIDTH)
@@ -203,6 +253,14 @@ class MainWindow(
         root.addWidget(splitter, stretch=1)
 
         self.status_bar = QStatusBar()
+        self._status_ollama = QLabel("Ollama: ● 확인 중")
+        self._status_model = QLabel("")
+        self._status_context = QLabel("")
+        self._status_version = QLabel(f"{APP_NAME} {APP_VERSION} ● 실행 중")
+        self.status_bar.addWidget(self._status_ollama)
+        self.status_bar.addWidget(self._status_model)
+        self.status_bar.addWidget(self._status_context)
+        self.status_bar.addPermanentWidget(self._status_version)
         self.setStatusBar(self.status_bar)
 
         asset_store.ensure_loaded()

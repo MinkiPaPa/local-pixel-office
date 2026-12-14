@@ -28,6 +28,7 @@ from local_pixel_office.office.constants import (
     BUBBLE_GAP_ABOVE_HEAD_PX,
     BUBBLE_PAD_X_PX,
     BUBBLE_PAD_Y_PX,
+    BUBBLE_RADIUS_PX,
     BUBBLE_TEXT_COLOR,
     CHARACTER_COLORS,
     CHARACTER_SITTING_OFFSET_PX,
@@ -353,7 +354,7 @@ class OfficeWidget(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
-        painter.fillRect(self.rect(), QColor("#11111b"))
+        painter.fillRect(self.rect(), QColor("#12131a"))
 
         z = self.office.zoom
         s = TILE_SIZE * z
@@ -367,7 +368,7 @@ class OfficeWidget(QWidget):
                     continue
                 x, y = ox + c * s, oy + r * s
                 if tile == TileType.WALL:
-                    painter.fillRect(_snap(x), _snap(y), int(s), int(s), QColor("#3A3A5C"))
+                    painter.fillRect(_snap(x), _snap(y), int(s), int(s), QColor("#24283b"))
                 else:
                     floor_img = asset_store.get_floor_tile(int(tile))
                     if floor_img:
@@ -407,6 +408,9 @@ class OfficeWidget(QWidget):
                 fh = max(1, inst.image.height() * z // TILE_SIZE)
                 scaled = asset_store.scale_pixel_art(inst.image, fw, fh)
             painter.drawImage(_snap(fx), _snap(fy), scaled)
+
+        # 야간 톤 오버레이 (가구·바닥을 다크 UI에 맞춤) / Night wash to match Tokyo Night chrome
+        painter.fillRect(self.rect(), QColor(12, 14, 28, 72))
 
         if not self.editor.active and self._pending_seat_assign is not None:
             for seat in self.office.seats.values():
@@ -641,15 +645,16 @@ class OfficeWidget(QWidget):
         border = QColor(BUBBLE_BORDER_COLOR)
         text_color = QColor(BUBBLE_TEXT_COLOR)
 
-        # 배경: brush 상태와 무관하게 불투명 채우기 / Opaque fill independent of painter brush
+        # 둥근 밝은 말풍선 / Rounded light bubble (matches mock)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(bg)
-        painter.drawRect(left, top, width, height)
+        painter.drawRoundedRect(left, top, width, height, BUBBLE_RADIUS_PX, BUBBLE_RADIUS_PX)
 
-        # 테두리만 그리기 (이전 brush가 남으면 배경이 시안색으로 덮임) / Border only, no fill
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(border, BUBBLE_BORDER_WIDTH_PX))
-        painter.drawRect(left, top, width - 1, height - 1)
+        painter.drawRoundedRect(
+            left, top, width - 1, height - 1, BUBBLE_RADIUS_PX, BUBBLE_RADIUS_PX
+        )
 
         painter.setPen(text_color)
         y = top + pad_y + metrics.ascent()

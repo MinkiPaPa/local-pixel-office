@@ -23,14 +23,55 @@ class MainWindowOllamaMixin:
 
     def _paint_ollama_status(self) -> None:
         """캐시된 Ollama 상태를 상태줄에 반영 / Paint cached Ollama status on the status bar."""
+        model = str(self.config.ollama_model or "").strip() or "—"
         if self._ollama_available is True:
-            self.status_bar.showMessage(f"Ollama 연결됨 — {self.config.ollama_model}")
+            text = "Ollama: ● 연결됨"
+            office = "상태: ● Ollama 연결됨"
+            color = "#9ece6a"
         elif self._ollama_available is False:
+            text = "Ollama: ● 연결 안 됨"
+            office = "상태: ● Ollama 연결 안 됨"
+            color = "#f7768e"
             self.status_bar.showMessage(
-                "Ollama 연결 안 됨 — ollama serve 실행 후 설정에서 연결을 확인하세요"
+                "ollama serve 실행 후 설정에서 연결을 확인하세요",
+                5000,
             )
         else:
-            self.status_bar.showMessage("Ollama 연결 확인 중...")
+            text = "Ollama: ● 확인 중"
+            office = "상태: ● 확인 중"
+            color = "#e0af68"
+        if hasattr(self, "_status_ollama"):
+            self._status_ollama.setText(text)
+            self._status_ollama.setStyleSheet(f"color: {color};")
+        if hasattr(self, "_status_model"):
+            self._status_model.setText(f"모델: {model}")
+        if hasattr(self, "_status_context"):
+            # 활성 채팅 대략 토큰 수 / Approximate context tokens for active chat
+            approx = self._approx_context_tokens()
+            if approx > 0:
+                self._status_context.setText(f"컨텍스트: {approx:,} 토큰")
+            else:
+                self._status_context.setText("컨텍스트: —")
+        if hasattr(self, "office_status_label"):
+            self.office_status_label.setText(office)
+            self.office_status_label.setStyleSheet(f"color: {color};")
+
+    def _approx_context_tokens(self) -> int:
+        """활성 에이전트 메시지 대략 토큰 / Rough token estimate for selected agent."""
+        agent_id = getattr(self, "_selected_agent_id", None)
+        if agent_id is None:
+            return 0
+        agent = self.agent_manager.get_agent(agent_id)
+        if agent is None:
+            return 0
+        chars = 0
+        for msg in getattr(agent, "messages", []) or []:
+            content = getattr(msg, "content", None)
+            if content is None and isinstance(msg, dict):
+                content = msg.get("content", "")
+            chars += len(str(content or ""))
+        # 한글·영문 혼합 대략치 / Rough mixed-language estimate
+        return max(0, chars // 2)
 
     def _start_ollama_status_probe(self) -> None:
         """백그라운드 Ollama 연결 확인 / Probe Ollama on a worker thread."""

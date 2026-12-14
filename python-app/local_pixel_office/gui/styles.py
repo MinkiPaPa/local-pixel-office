@@ -1,4 +1,4 @@
-"""픽셀 아트 UI 스타일 / Pixel-art UI styles."""
+"""픽셀 아트 UI 스타일 / Pixel-art UI styles (Tokyo Night + purple accents)."""
 
 from local_pixel_office.constants import (
     SETTINGS_DIALOG_FONT_SIZE_PX,
@@ -13,61 +13,88 @@ UI_FONT_STACK = (
 )
 MONO_FONT_STACK = '"Menlo", "Monaco", "Courier New", monospace'
 
+# 첨부 레퍼런스 톤 / Reference palette from product mock
+# bg #1a1b26 · panel #16161e · accent #7c6cff · ok #9ece6a · text #c0caf5
 APP_STYLESHEET = f"""
 QMainWindow, QWidget {{
-    background-color: #1e1e2e;
-    color: #cdd6f4;
+    background-color: #1a1b26;
+    color: #c0caf5;
     font-family: {UI_FONT_STACK};
     font-size: {UI_BASE_FONT_SIZE_PX}px;
+}}
+QWidget#mainChrome {{
+    background-color: #1a1b26;
+}}
+QWidget#topToolbar {{
+    background-color: #16161e;
+    border-bottom: 1px solid #2a2e3a;
+}}
+QLabel#brandLabel {{
+    background: transparent;
+    border: none;
+    color: #c0caf5;
+    font-size: {UI_TITLE_FONT_SIZE_PX}px;
+    font-weight: 700;
+    padding: 0 8px 0 2px;
+}}
+QWidget#officePanel {{
+    background-color: #12131a;
+    border: 1px solid #2a2e3a;
+    border-radius: 10px;
+}}
+QWidget#chatPanel {{
+    background-color: #16161e;
+    border: 1px solid #2a2e3a;
+    border-radius: 10px;
 }}
 QPlainTextEdit#chatInputEdit, QTextEdit#chatInputEdit {{
     font-family: {UI_FONT_STACK};
 }}
 QDialog {{
-    background-color: #1e1e2e;
-    color: #cdd6f4;
+    background-color: #1a1b26;
+    color: #c0caf5;
     font-family: {UI_FONT_STACK};
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
 }}
 QDialog QLabel#formLabel {{
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
     font-weight: 600;
-    color: #bac2de;
+    color: #a9b1d6;
     padding-right: 4px;
     min-width: 108px;
 }}
 QDialog QFrame#settingsCard {{
-    background-color: #181825;
-    border: 2px solid #313244;
-    border-radius: 0px;
+    background-color: #16161e;
+    border: 1px solid #2a2e3a;
+    border-radius: 10px;
 }}
 QDialog QLabel#sectionTitle {{
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
     font-weight: 700;
-    color: #15E4BF;
+    color: #7c6cff;
     padding: 0 0 4px 0;
 }}
 QDialog QLabel#hintLabel {{
     font-size: {UI_BASE_FONT_SIZE_PX}px;
-    color: #a6adc8;
+    color: #565f89;
     padding: 2px 0 6px 0;
     line-height: 1.45;
 }}
 QDialog QLabel#statsLabel {{
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
     font-weight: 600;
-    color: #15E4BF;
+    color: #9ece6a;
     padding: 10px 0 6px 0;
 }}
 QDialog QLabel#statusLabel {{
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
-    color: #a6adc8;
+    color: #a9b1d6;
     padding: 4px 0;
 }}
 QDialog QLabel#titleLabel {{
     font-size: {UI_TITLE_FONT_SIZE_PX}px;
     font-weight: bold;
-    color: #15E4BF;
+    color: #7c6cff;
     padding-bottom: 4px;
 }}
 QCheckBox {{
@@ -78,22 +105,22 @@ QCheckBox {{
 QCheckBox::indicator {{
     width: 18px;
     height: 18px;
-    border: 2px solid #45475a;
-    border-radius: 0px;
-    background-color: #181825;
+    border: 1px solid #3b4261;
+    border-radius: 4px;
+    background-color: #16161e;
 }}
 QCheckBox::indicator:hover {{
-    border-color: #6758FF;
+    border-color: #7c6cff;
 }}
 QCheckBox::indicator:checked {{
-    background-color: #6758FF;
-    border-color: #6758FF;
+    background-color: #7c6cff;
+    border-color: #7c6cff;
 }}
 QSpinBox {{
-    background-color: #181825;
-    color: #cdd6f4;
-    border: 2px solid #45475a;
-    border-radius: 0px;
+    background-color: #16161e;
+    color: #c0caf5;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
     padding: 6px 8px;
     min-height: 32px;
     min-width: 80px;
@@ -103,14 +130,10 @@ QSpinBox {{
 QSpinBox::up-button, QSpinBox::down-button {{
     width: 24px;
     border: none;
-    background-color: #313244;
+    background-color: #24283b;
 }}
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {{
-    background-color: #45475a;
-}}
-QSpinBox::up-arrow, QSpinBox::down-arrow {{
-    width: 8px;
-    height: 8px;
+    background-color: #3b4261;
 }}
 QWidget#stepperSpinBox QPushButton#stepperMinusBtn,
 QWidget#stepperSpinBox QPushButton#stepperPlusBtn {{
@@ -121,32 +144,25 @@ QWidget#stepperSpinBox QPushButton#stepperPlusBtn {{
     font-size: 22px;
     font-weight: bold;
     padding: 0;
-    border: 2px solid #45475a;
-    background-color: #313244;
-}}
-QWidget#stepperSpinBox QPushButton#stepperMinusBtn {{
-    border-right: 1px solid #585b70;
-}}
-QWidget#stepperSpinBox QPushButton#stepperPlusBtn {{
-    border-left: 1px solid #585b70;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
+    background-color: #24283b;
 }}
 QWidget#stepperSpinBox QPushButton#stepperMinusBtn:hover,
 QWidget#stepperSpinBox QPushButton#stepperPlusBtn:hover {{
-    background-color: #45475a;
-    border-color: #6758FF;
-    color: #15E4BF;
+    background-color: #3b4261;
+    border-color: #7c6cff;
+    color: #c0caf5;
 }}
 QWidget#stepperSpinBox QPushButton#stepperMinusBtn:disabled,
 QWidget#stepperSpinBox QPushButton#stepperPlusBtn:disabled {{
-    color: #6c7086;
-    background-color: #181825;
-    border-color: #313244;
+    color: #565f89;
+    background-color: #16161e;
+    border-color: #2a2e3a;
 }}
 QWidget#stepperSpinBox QSpinBox#stepperValue {{
-    border-top: 2px solid #45475a;
-    border-bottom: 2px solid #45475a;
-    border-left: none;
-    border-right: none;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
     min-width: 56px;
     max-width: 72px;
     min-height: 36px;
@@ -155,10 +171,10 @@ QWidget#stepperSpinBox QSpinBox#stepperValue {{
     font-weight: 600;
 }}
 QListWidget {{
-    background-color: #181825;
-    color: #cdd6f4;
-    border: 2px solid #45475a;
-    border-radius: 0px;
+    background-color: #16161e;
+    color: #c0caf5;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
     padding: 4px;
     outline: none;
@@ -166,14 +182,14 @@ QListWidget {{
 QListWidget::item {{
     padding: 8px 10px;
     min-height: 28px;
-    border-bottom: 1px solid #313244;
+    border-bottom: 1px solid #2a2e3a;
 }}
 QListWidget::item:selected {{
-    background-color: #6758FF;
-    color: #1e1e2e;
+    background-color: #7c6cff;
+    color: #1a1b26;
 }}
 QListWidget::item:hover {{
-    background-color: #313244;
+    background-color: #24283b;
 }}
 QDialogButtonBox QPushButton {{
     min-width: 92px;
@@ -187,39 +203,63 @@ QPlainTextEdit#logView {{
     font-size: {UI_BASE_FONT_SIZE_PX}px;
 }}
 QPlainTextEdit#statusLog {{
-    background-color: #181825;
-    color: #a6adc8;
-    border: 2px solid #45475a;
-    border-radius: 0px;
+    background-color: #16161e;
+    color: #a9b1d6;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
     padding: 6px 8px;
     font-size: {UI_BASE_FONT_SIZE_PX}px;
     font-family: {MONO_FONT_STACK};
 }}
 QPushButton {{
-    background-color: #313244;
-    color: #cdd6f4;
-    border: 2px solid #45475a;
-    border-radius: 0px;
+    background-color: #24283b;
+    color: #c0caf5;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
     padding: 8px 14px;
     min-height: 28px;
     font-size: {UI_BASE_FONT_SIZE_PX}px;
 }}
 QPushButton:hover {{
-    background-color: #45475a;
-    border-color: #6758FF;
+    background-color: #3b4261;
+    border-color: #7c6cff;
 }}
 QPushButton:pressed {{
-    background-color: #585b70;
+    background-color: #414868;
 }}
 QPushButton:disabled {{
-    color: #6c7086;
-    border-color: #313244;
+    color: #565f89;
+    border-color: #2a2e3a;
+}}
+QPushButton#primaryButton {{
+    background-color: #7c6cff;
+    color: #ffffff;
+    border: 1px solid #7c6cff;
+    font-weight: 700;
+}}
+QPushButton#primaryButton:hover {{
+    background-color: #8f82ff;
+    border-color: #8f82ff;
+}}
+QPushButton#primaryButton:disabled {{
+    background-color: #3b4261;
+    color: #565f89;
+    border-color: #3b4261;
+}}
+QPushButton#ghostButton {{
+    background-color: transparent;
+    border: 1px solid #3b4261;
+    color: #a9b1d6;
+}}
+QPushButton#ghostButton:hover {{
+    border-color: #7c6cff;
+    color: #c0caf5;
 }}
 QPushButton#attachmentRemoveBtn {{
-    background-color: #45475a;
-    color: #cdd6f4;
-    border: 2px solid #585b70;
-    border-radius: 0px;
+    background-color: #3b4261;
+    color: #c0caf5;
+    border: 1px solid #414868;
+    border-radius: 6px;
     padding: 0px;
     min-height: 24px;
     max-height: 24px;
@@ -229,23 +269,19 @@ QPushButton#attachmentRemoveBtn {{
     font-weight: bold;
 }}
 QPushButton#attachmentRemoveBtn:hover {{
-    background-color: #FF5353;
-    border-color: #FF5353;
-    color: #1e1e2e;
-}}
-QPushButton#attachmentRemoveBtn:pressed {{
-    background-color: #d94444;
-    border-color: #d94444;
+    background-color: #f7768e;
+    border-color: #f7768e;
+    color: #1a1b26;
 }}
 QLineEdit, QTextEdit, QPlainTextEdit, QComboBox {{
-    background-color: #181825;
-    color: #cdd6f4;
-    border: 2px solid #45475a;
-    border-radius: 0px;
+    background-color: #12131a;
+    color: #c0caf5;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
     padding: 8px 10px;
     min-height: 32px;
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
-    selection-background-color: #6758FF;
+    selection-background-color: #7c6cff;
     font-family: {UI_FONT_STACK};
 }}
 QComboBox::drop-down {{
@@ -253,9 +289,9 @@ QComboBox::drop-down {{
     width: 28px;
 }}
 QComboBox QAbstractItemView {{
-    background-color: #1e1e2e;
-    border: 2px solid #45475a;
-    selection-background-color: #6758FF;
+    background-color: #1a1b26;
+    border: 1px solid #3b4261;
+    selection-background-color: #7c6cff;
     font-size: {SETTINGS_DIALOG_FONT_SIZE_PX}px;
     padding: 4px;
 }}
@@ -266,36 +302,81 @@ QComboBox QAbstractItemView::item {{
 QLabel#titleLabel {{
     font-size: {UI_TITLE_FONT_SIZE_PX}px;
     font-weight: bold;
-    color: #15E4BF;
+    color: #c0caf5;
 }}
-QStatusBar {{
-    background-color: #181825;
-    color: #a6adc8;
-    border-top: 2px solid #45475a;
+QLabel#agentBadge {{
+    background-color: #7c6cff;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+}}
+QLabel#statusChip {{
+    color: #9ece6a;
     font-size: {UI_STATUS_BAR_FONT_SIZE_PX}px;
 }}
+QStatusBar {{
+    background-color: #16161e;
+    color: #a9b1d6;
+    border-top: 1px solid #2a2e3a;
+    font-size: {UI_STATUS_BAR_FONT_SIZE_PX}px;
+}}
+QStatusBar QLabel {{
+    color: #a9b1d6;
+    padding: 0 8px;
+}}
 QSplitter::handle {{
-    background-color: #45475a;
+    background-color: #2a2e3a;
     width: 2px;
 }}
 QScrollBar:vertical {{
-    background: #181825;
-    width: 12px;
+    background: #16161e;
+    width: 10px;
     border: none;
+    margin: 0;
 }}
 QScrollBar::handle:vertical {{
-    background: #45475a;
+    background: #3b4261;
     min-height: 24px;
+    border-radius: 4px;
 }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
     height: 0px;
 }}
+QMenuBar {{
+    background-color: #16161e;
+    color: #c0caf5;
+    border-bottom: 1px solid #2a2e3a;
+}}
+QMenuBar::item:selected {{
+    background-color: #24283b;
+}}
+QMenu {{
+    background-color: #16161e;
+    color: #c0caf5;
+    border: 1px solid #2a2e3a;
+}}
+QMenu::item:selected {{
+    background-color: #7c6cff;
+    color: #ffffff;
+}}
+QToolButton {{
+    background-color: #24283b;
+    color: #c0caf5;
+    border: 1px solid #3b4261;
+    border-radius: 8px;
+    padding: 8px 12px;
+}}
+QToolButton:hover {{
+    border-color: #7c6cff;
+}}
 """
 
 STATUS_COLORS = {
-    "idle": "#a6adc8",
-    "thinking": "#FFB347",
-    "responding": "#15E4BF",
-    "waiting": "#6758FF",
-    "error": "#FF5353",
+    "idle": "#a9b1d6",
+    "thinking": "#e0af68",
+    "responding": "#7aa2f7",
+    "waiting": "#7c6cff",
+    "error": "#f7768e",
 }

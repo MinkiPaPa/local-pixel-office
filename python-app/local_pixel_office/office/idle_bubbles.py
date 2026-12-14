@@ -4,20 +4,18 @@ from __future__ import annotations
 
 import random
 
-# 오늘의 명언 / Quotes of the day
+# 오늘의 명언·업무 멘트 / Quotes and work chatter (mock-aligned)
 IDLE_QUOTES: tuple[str, ...] = (
+    "오늘 스프린트 계획을 정리해볼까?",
+    "API 문서 확인 후 MCP 도구를 테스트해보겠습니다.",
+    "디자인 시안 올려볼게요!",
     "오늘의 작은 진전이 내일의 큰 성과가 된다.",
     "완벽보다 완료가 먼저다.",
-    "쉬는 것도 업무의 일부다.",
-    "집중은 선택이다, 우연이 아니다.",
     "좋은 코드는 읽기 쉬운 코드다.",
-    "문제는 끝이 아니라 시작이다.",
-    "천 리 길도 한 걸음부터.",
     "Done is better than perfect.",
-    "Slow is smooth, smooth is fast.",
     "오늘 할 일을 오늘 끝내자.",
-    "실패는 데이터다.",
     "명확한 질문이 절반의 답이다.",
+    "Ollama 상태를 먼저 확인할게요.",
 )
 
 # 직장인 유머 / Workplace humor

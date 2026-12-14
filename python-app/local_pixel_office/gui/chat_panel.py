@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QDragEnterEvent, QDropEvent, QFont, QTextCursor
+from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QAction, QDragEnterEvent, QDropEvent, QFont, QPixmap, QTextCursor
 from PyQt6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -81,24 +81,46 @@ class ChatPanel(QWidget):
         self._model_probe_worker: OllamaProbeWorker | None = None
         self._model_probe_generation = 0
 
+        self.setObjectName("chatPanel")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
 
+        # 에이전트 헤더 (아바타·이름·활성·모델) / Agent header row matching mock
+        header = QHBoxLayout()
+        header.setSpacing(10)
+        self.avatar_label = QLabel()
+        self.avatar_label.setFixedSize(40, 40)
+        self.avatar_label.setStyleSheet(
+            "background-color: #24283b; border: 1px solid #3b4261; border-radius: 10px;"
+        )
+        self.avatar_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.addWidget(self.avatar_label)
+
+        title_col = QVBoxLayout()
+        title_col.setSpacing(2)
+        name_row = QHBoxLayout()
+        name_row.setSpacing(8)
         self.title_label = QLabel("에이전트를 선택하세요")
         self.title_label.setObjectName("titleLabel")
-        layout.addWidget(self.title_label)
-
+        name_row.addWidget(self.title_label)
+        self.active_badge = QLabel("")
+        self.active_badge.setObjectName("agentBadge")
+        self.active_badge.setVisible(False)
+        name_row.addWidget(self.active_badge)
+        name_row.addStretch(1)
+        title_col.addLayout(name_row)
         self.status_label = QLabel("")
-        layout.addWidget(self.status_label)
+        title_col.addWidget(self.status_label)
+        header.addLayout(title_col, stretch=1)
 
-        model_row = QHBoxLayout()
-        model_row.addWidget(QLabel("모델:"))
         self.model_combo = QComboBox()
         self.model_combo.setEnabled(False)
+        self.model_combo.setMinimumWidth(120)
         self.model_combo.setToolTip("이 에이전트가 사용할 Ollama 모델")
         self.model_combo.currentTextChanged.connect(self._on_model_changed)
-        model_row.addWidget(self.model_combo, stretch=1)
-        layout.addLayout(model_row)
+        header.addWidget(self.model_combo)
+        layout.addLayout(header)
 
         self.history = QPlainTextEdit()
         self.history.setReadOnly(True)
@@ -143,11 +165,13 @@ class ChatPanel(QWidget):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(6)
         self.send_btn = QPushButton("전송")
+        self.send_btn.setObjectName("primaryButton")
         self.send_btn.setEnabled(False)
         self.send_btn.clicked.connect(self._on_send)
         btn_row.addWidget(self.send_btn)
 
         self.speech_btn = QPushButton("음성")
+        self.speech_btn.setObjectName("ghostButton")
         self.speech_btn.setEnabled(False)
         self.speech_btn.setToolTip("macOS 받아쓰기 안내 (Fn 두 번)")
         self.speech_btn.clicked.connect(self._on_speech_input)
@@ -318,6 +342,8 @@ class ChatPanel(QWidget):
         if agent_id is None:
             self.title_label.setText("에이전트를 선택하세요")
             self.status_label.setText("")
+            self.active_badge.setVisible(False)
+            self.avatar_label.clear()
             self.history.clear()
             self._loading_draft = True
             self.input_box.clear()
@@ -329,7 +355,10 @@ class ChatPanel(QWidget):
         if not agent:
             return
 
-        self.title_label.setText(f"{agent.name}  ·  {agent.model}")
+        self.title_label.setText(agent.name)
+        self.active_badge.setText("활성")
+        self.active_badge.setVisible(True)
+        self._refresh_agent_avatar(agent)
         self._refresh_status(agent)
         # 복구용 초안 로드 / Restore crash-recovery draft
         self._loading_draft = True
@@ -519,12 +548,45 @@ class ChatPanel(QWidget):
         """작업 중 진행 상태 표시 / Show in-flight progress in the MCP status bar."""
         self.mcp_tool_bar.set_progress_message(message)
 
+    def _refresh_agent_avatar(self, agent: Agent) -> None:
+        """에이전트 아바타 스프라이트 / Show character sprite in chat header."""
+        from local_pixel_office.office.asset_loader import asset_store
+
+        asset_store.ensure_loaded()
+        frame = asset_store.get_character_frame(int(agent.palette), 1, 0)
+        if frame is None or frame.isNull():
+            self.avatar_label.clear()
+            self.avatar_label.setText("AI")
+            return
+        img = asset_store.get_character_draw_image(frame, 2, False)
+        pix = QPixmap.fromImage(img)
+        scaled = pix.scaled(
+            36,
+            36,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.FastTransformation,
+        )
+        self.avatar_label.setPixmap(scaled)
+        self.avatar_label.setText("")
+
     def _refresh_status(self, agent: Agent) -> None:
         """상태 라벨 갱신 / Refresh idle, waiting, and error status label."""
         if agent.is_streaming:
-            self.status_label.setText("")
+            phase = agent.status.value
+            if phase == AgentStatus.THINKING.value:
+                self.status_label.setText(
+                    '<span style="color:#e0af68">● 생각 중...</span>'
+                )
+            elif phase == AgentStatus.RESPONDING.value:
+                self.status_label.setText(
+                    '<span style="color:#7aa2f7">● 응답 중...</span>'
+                )
+            else:
+                self.status_label.setText(
+                    '<span style="color:#7c6cff">● 작업 중...</span>'
+                )
         else:
-            color = STATUS_COLORS.get(agent.status.value, "#a6adc8")
+            color = STATUS_COLORS.get(agent.status.value, "#a9b1d6")
             text = {
                 AgentStatus.IDLE: "대기 중",
                 AgentStatus.WAITING: "응답 완료 — 확인 필요",

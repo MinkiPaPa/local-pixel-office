@@ -148,8 +148,12 @@ class AssetStore:
         return _png_to_qimage(path)
 
     def _load_wall_tiles(self) -> None:
-        """벽 타일시트 로드 / Load wall auto-tile sheet."""
-        path = find_asset_file("walls", "wall_0.png") or find_asset_file("walls.png")
+        """벽 타일시트 로드 (walls.png 우선) / Load wall sheet; prefer full walls.png atlas."""
+        # 16x32 x 4x4 시트가 필요 — 개별 wall_0.png(16x16)는 오토타일에 부적합
+        # Prefer walls.png (64x128 atlas); skip tiny single-tile PNGs
+        path = find_asset_file("walls.png")
+        if not path:
+            path = find_asset_file("walls", "wall_0.png")
         if not path:
             return
         sheet = _png_to_qimage(path)

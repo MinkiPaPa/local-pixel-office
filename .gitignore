@@ -11,6 +11,9 @@ build/
 *.egg-info/
 *.tmp
 
+# Local theme restore backups (not for release)
+python-app/assets/_theme_backup/
+
 # macOS
 .DS_Store
 

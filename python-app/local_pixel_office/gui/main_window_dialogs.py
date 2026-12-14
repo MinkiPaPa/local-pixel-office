@@ -169,7 +169,7 @@ class MainWindowDialogsMixin:
             self.layout_editor.load(layout)
             self.office_state.load_layout(layout)
             self.office_state.zoom = max(1, min(8, int(self.config.zoom)))
-            self.zoom_label.setText(f"Zoom: {self.office_state.zoom}x")
+            self._on_zoom_changed(self.office_state.zoom)
             self.agent_manager.restore_from_config()
             self.chat_panel.vscode_panel.refresh_workspace_root(self.config)
             self.chat_panel.refresh_allowed_models()

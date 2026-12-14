@@ -24,7 +24,7 @@ class MainWindowLayoutMixin:
         """초기 오피스 뷰 자동 맞춤 / Fit office view to the panel on startup."""
         self._apply_default_splitter_sizes()
         self.office_widget.fit_to_content()
-        self.zoom_label.setText(f"Zoom: {self.office_state.zoom}x")
+        self._on_zoom_changed(self.office_state.zoom)
 
     def _update_editor_buttons(self) -> None:
         """편집 버튼 상태 / Update editor button states."""

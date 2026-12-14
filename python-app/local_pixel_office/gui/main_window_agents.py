@@ -137,5 +137,16 @@ class MainWindowAgentsMixin:
     def _on_zoom_changed(self, zoom: int) -> None:
         """줌 변경 / Handle zoom change."""
         self.zoom_label.setText(f"Zoom: {zoom}x")
+        if hasattr(self, "zoom_percent_label"):
+            self.zoom_percent_label.setText(f"{int(zoom) * 100}%")
         self.config.zoom = zoom
+
+    def _nudge_zoom(self, delta: int) -> None:
+        """오피스 줌 ±1 / Nudge office zoom by one step."""
+        self.office_widget.set_zoom(self.office_state.zoom + int(delta))
+
+    def _reset_office_zoom(self) -> None:
+        """오피스 뷰 자동 맞춤 / Reset office view to fit panel."""
+        self.office_widget.fit_to_content()
+        self._on_zoom_changed(self.office_state.zoom)
 

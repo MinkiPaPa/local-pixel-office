@@ -5,6 +5,7 @@ from __future__ import annotations
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtWidgets import (
+    QHBoxLayout,
     QLabel,
     QSizePolicy,
     QVBoxLayout,
@@ -19,13 +20,16 @@ from local_pixel_office.mcp.tool_activity import (
 
 _CHIP_STYLES = {
     TOOL_CHIP_RUNNING: (
-        "background-color: #2a2a3d; border: 2px solid #FFB347; color: #f9e2af;"
+        "background-color: #3b4261; border: 1px solid #e0af68; color: #e0af68;"
+        "border-radius: 999px;"
     ),
     TOOL_CHIP_DONE: (
-        "background-color: #1e2a24; border: 2px solid #a6e3a1; color: #cdd6f4;"
+        "background-color: #7c6cff; border: 1px solid #7c6cff; color: #ffffff;"
+        "border-radius: 999px;"
     ),
     TOOL_CHIP_ERROR: (
-        "background-color: #2a1e24; border: 2px solid #f38ba8; color: #f5c2e7;"
+        "background-color: #3b4261; border: 1px solid #f7768e; color: #f7768e;"
+        "border-radius: 999px;"
     ),
 }
 
@@ -79,19 +83,17 @@ class ChatMcpToolBar(QWidget):
         root.setContentsMargins(0, 0, 0, 4)
         root.setSpacing(4)
 
-        self._title = QLabel("MCP 도구")
-        self._title.setStyleSheet("color: #6c7086; font-size: 11px;")
-        root.addWidget(self._title)
-
         self._progress = QLabel("")
-        self._progress.setStyleSheet("color: #89b4fa; font-size: 11px;")
+        self._progress.setStyleSheet("color: #7aa2f7; font-size: 11px;")
         self._progress.setWordWrap(True)
         root.addWidget(self._progress)
 
+        # 가로 칩 나열 (레퍼런스 purple pill) / Horizontal purple pills like the mock
         self._list_host = QWidget()
-        self._list_layout = QVBoxLayout(self._list_host)
+        self._list_layout = QHBoxLayout(self._list_host)
         self._list_layout.setContentsMargins(0, 0, 0, 0)
-        self._list_layout.setSpacing(4)
+        self._list_layout.setSpacing(6)
+        self._list_layout.addStretch(1)
         root.addWidget(self._list_host)
 
         self.setVisible(False)
@@ -105,25 +107,31 @@ class ChatMcpToolBar(QWidget):
         """진행 상태 문구 / Current progress line text."""
         return self._progress.text()
 
-    def set_tool_chips(self, chips: list[tuple[str, str]]) -> None:
-        """칩 목록 갱신 / Refresh tool chips with visual state."""
+    def _clear_chip_widgets(self) -> None:
+        """칩 위젯만 제거 (stretch 유지) / Remove chip widgets; keep trailing stretch."""
         while self._list_layout.count():
             item = self._list_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
         self._chip_rows = []
+        self._list_layout.addStretch(1)
+
+    def set_tool_chips(self, chips: list[tuple[str, str]]) -> None:
+        """칩 목록 갱신 / Refresh tool chips with visual state."""
+        self._clear_chip_widgets()
         for label, state in chips:
             row = _ToolChipRow(label, state=state)
             self._chip_rows.append(row)
-            self._list_layout.addWidget(row)
+            # stretch 앞에 삽입 / Insert before trailing stretch
+            self._list_layout.insertWidget(self._list_layout.count() - 1, row)
         self.setVisible(bool(self._progress.text().strip()) or bool(self._chip_rows))
 
     def add_running_chip(self, label: str) -> None:
         """실행 중 칩 추가 / Append one running tool chip."""
         row = _ToolChipRow(label, state=TOOL_CHIP_RUNNING)
         self._chip_rows.append(row)
-        self._list_layout.addWidget(row)
+        self._list_layout.insertWidget(max(0, self._list_layout.count() - 1), row)
         self.setVisible(True)
 
     def mark_last_running_chip(self, state: str) -> None:
