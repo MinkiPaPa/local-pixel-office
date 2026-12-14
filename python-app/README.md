@@ -3,6 +3,8 @@
 macOS용 **픽셀 아트 가상 오피스** GUI 앱입니다.  
 로컬 LLM **Ollama**와 연동하여 에이전트를 생성하고, 오피스 캔버스에서 캐릭터 애니메이션으로 상태를 시각화합니다.
 
+GitHub 저장소 소개·스크린샷: [../README.md](../README.md) · [../docs/GITHUB.md](../docs/GITHUB.md)
+
 ## 주요 기능
 
 | 기능 | 설명 |
