@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 build = ["py2app>=0.28.0"]
+unity = ["PyQt6-WebEngine>=6.6.0"]
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.8.0",

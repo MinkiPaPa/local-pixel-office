@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSplitter,
+    QStackedWidget,
     QStatusBar,
     QVBoxLayout,
     QWidget,
@@ -41,6 +42,10 @@ from local_pixel_office.gui.main_window_dialogs import MainWindowDialogsMixin
 from local_pixel_office.gui.main_window_ollama import MainWindowOllamaMixin
 from local_pixel_office.gui.main_window_watchers import MainWindowWatchersMixin
 from local_pixel_office.gui.office_widget import OfficeWidget
+from local_pixel_office.gui.unity_office_widget import (
+    UnityWebOfficeWidget,
+    is_unity_office_ready,
+)
 from local_pixel_office.gui.ollama_logs_dialog import OllamaLogsDialog
 from local_pixel_office.gui.ollama_probe import OllamaProbeWorker
 from local_pixel_office.gui.styles import APP_STYLESHEET
@@ -141,8 +146,8 @@ class MainWindow(
         toolbar_host = QWidget()
         toolbar_host.setObjectName("topToolbar")
         toolbar = QHBoxLayout(toolbar_host)
-        toolbar.setContentsMargins(12, 10, 12, 10)
-        toolbar.setSpacing(8)
+        toolbar.setContentsMargins(12, 6, 12, 6)
+        toolbar.setSpacing(6)
 
         # 브랜드 타이틀 (레퍼런스: 좌측) / Brand title on the left like the mock
         self.brand_label = QLabel(APP_NAME)
@@ -151,26 +156,24 @@ class MainWindow(
 
         toolbar.addStretch()
 
-        self.add_agent_btn = QPushButton("+ Agent")
+        # 상단 메뉴 순서: 에이전트, 레이아웃, 좌석변경, RAG, MCP, MAIL, 환경설정, 로그
+        # Top menu order: Agent, Layout, Seat, RAG, MCP, MAIL, Settings, Logs
+        self.add_agent_btn = QPushButton("에이전트")
         self.add_agent_btn.setObjectName("primaryButton")
         self.add_agent_btn.setToolTip(f"새 Ollama 에이전트 추가 (최대 {MAX_AGENTS}명)")
         toolbar.addWidget(self.add_agent_btn)
 
-        self.layout_btn = QPushButton("Layout")
+        self.layout_btn = QPushButton("레이아웃")
         self.layout_btn.setObjectName("ghostButton")
         self.layout_btn.setCheckable(True)
         self.layout_btn.setToolTip("오피스 레이아웃 편집 모드")
         toolbar.addWidget(self.layout_btn)
 
-        self.seat_btn = QPushButton("좌석 변경")
+        self.seat_btn = QPushButton("좌석변경")
         self.seat_btn.setObjectName("ghostButton")
         self.seat_btn.setEnabled(False)
         self.seat_btn.setToolTip("선택한 에이전트의 좌석을 변경합니다")
         toolbar.addWidget(self.seat_btn)
-
-        self.settings_btn = QPushButton("Settings")
-        self.settings_btn.setObjectName("ghostButton")
-        toolbar.addWidget(self.settings_btn)
 
         self.rag_btn = QPushButton("RAG")
         self.rag_btn.setObjectName("ghostButton")
@@ -182,15 +185,20 @@ class MainWindow(
         self.mcp_btn.setToolTip("로컬 MCP 서버 설정")
         toolbar.addWidget(self.mcp_btn)
 
-        self.logs_btn = QPushButton("LOGS")
-        self.logs_btn.setObjectName("ghostButton")
-        self.logs_btn.setToolTip("Ollama 서버 로그 보기 (~/.ollama/logs)")
-        toolbar.addWidget(self.logs_btn)
-
         self.mail_inbox_btn = QPushButton("MAIL")
         self.mail_inbox_btn.setObjectName("ghostButton")
         self.mail_inbox_btn.setToolTip("Mail 받은편지함 최신 메일 확인")
         toolbar.addWidget(self.mail_inbox_btn)
+
+        self.settings_btn = QPushButton("환경설정")
+        self.settings_btn.setObjectName("ghostButton")
+        self.settings_btn.setToolTip("앱 환경설정")
+        toolbar.addWidget(self.settings_btn)
+
+        self.logs_btn = QPushButton("로그")
+        self.logs_btn.setObjectName("ghostButton")
+        self.logs_btn.setToolTip("Ollama 서버 로그 보기 (~/.ollama/logs)")
+        toolbar.addWidget(self.logs_btn)
 
         self.asset_label = QLabel("")
         self.asset_label.setStyleSheet("color: #565f89;")
@@ -216,12 +224,28 @@ class MainWindow(
         office_layout.setSpacing(6)
         self.office_widget = OfficeWidget(self.office_state, self.layout_editor)
         self.office_widget.setMinimumWidth(OFFICE_PANEL_MIN_WIDTH)
-        office_layout.addWidget(self.office_widget, stretch=1)
+        self.unity_office_widget = UnityWebOfficeWidget(self.office_state, self)
+        self.unity_office_widget.setMinimumWidth(OFFICE_PANEL_MIN_WIDTH)
+
+        # 2D 픽셀 오피스 / Unity WebGL 전환 스택 / Switchable 2D and Unity WebGL stack
+        self.office_stack = QStackedWidget()
+        self.office_stack.addWidget(self.office_widget)
+        self.office_stack.addWidget(self.unity_office_widget)
+        self.office_stack.setCurrentIndex(1 if is_unity_office_ready() else 0)
+        office_layout.addWidget(self.office_stack, stretch=1)
+
         office_footer = QHBoxLayout()
         self.office_status_label = QLabel("상태: ● 확인 중")
         self.office_status_label.setObjectName("statusChip")
         office_footer.addWidget(self.office_status_label)
         office_footer.addStretch(1)
+        self.unity_mode_btn = QPushButton("Unity")
+        self.unity_mode_btn.setObjectName("ghostButton")
+        self.unity_mode_btn.setCheckable(True)
+        self.unity_mode_btn.setChecked(is_unity_office_ready())
+        self.unity_mode_btn.setToolTip("2D 픽셀 오피스 / Unity 2.5D WebGL 뷰 전환")
+        self.unity_mode_btn.toggled.connect(self._toggle_unity_office)
+        office_footer.addWidget(self.unity_mode_btn)
         self.zoom_out_btn = QPushButton("−")
         self.zoom_out_btn.setObjectName("ghostButton")
         self.zoom_out_btn.setFixedWidth(36)
@@ -367,7 +391,15 @@ class MainWindow(
         self.office_widget.zoom_changed.connect(self._on_zoom_changed)
         self.office_widget.layout_edited.connect(self._on_layout_edited)
 
+        self.unity_office_widget.agent_clicked.connect(self._on_unity_agent_selected)
+        self.unity_office_widget.seat_assigned.connect(self._on_seat_clicked)
+        self.unity_office_widget.zoom_changed.connect(self._on_zoom_changed)
+        self.unity_office_widget.fallback_requested.connect(
+            lambda: self.unity_mode_btn.setChecked(False)
+        )
+
         self.chat_panel.message_sent.connect(self._on_message_sent)
+        self.chat_panel.agent_switch_requested.connect(self._on_unity_agent_selected)
 
         self.agent_manager.agent_created.connect(self._on_agent_created)
         self.agent_manager.agent_removed.connect(self._on_agent_removed)
@@ -433,8 +465,16 @@ class MainWindow(
         self.agent_manager.persist_all()
         self.config.save()
 
+    def _toggle_unity_office(self, enabled: bool) -> None:
+        """2D 픽셀 오피스 <-> Unity WebGL 전환 / Switch between 2D and Unity WebGL view."""
+        self.office_stack.setCurrentIndex(1 if enabled else 0)
+        if enabled:
+            self.unity_office_widget.push_office_state()
+
     def closeEvent(self, event) -> None:
         """종료 시 저장 / Save on close."""
+        if hasattr(self, "unity_office_widget"):
+            self.unity_office_widget.shutdown()
         if self.layout_editor.dirty:
             reply = QMessageBox.question(
                 self,

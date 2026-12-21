@@ -6,9 +6,10 @@ import threading
 import webbrowser
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -116,6 +117,8 @@ class SettingsDialog(QDialog):
         self.config = config
         self.agent_manager = agent_manager
         self._chat_models: list[str] = []
+        # 모델명 → 체크박스 매핑 (행 전체 클릭 지원) / Model name -> checkbox map (full-row click support)
+        self._model_checks: dict[str, QCheckBox] = {}
         self._initial_host = config.ollama_host or DEFAULT_OLLAMA_HOST
         self._initial_model = config.ollama_model
         self._initial_allowed_models = list(config.allowed_agent_models)
@@ -167,7 +170,8 @@ class SettingsDialog(QDialog):
         self.allowed_models_list.setToolTip(
             "에이전트가 사용할 Ollama 채팅 모델을 선택합니다."
         )
-        self.allowed_models_list.itemChanged.connect(self._on_allowed_model_changed)
+        # 행 선택 하이라이트는 끄고, 체크박스 위젯으로만 상태를 표시 / Disable row selection; checkbox widgets show state
+        self.allowed_models_list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         ollama_form.addRow(make_form_label("에이전트 사용 모델:"), self.allowed_models_list)
         self.model_combo = QComboBox()
         self.model_combo.setToolTip("새 에이전트와 기본값으로 사용할 모델")
@@ -459,31 +463,31 @@ class SettingsDialog(QDialog):
         return {model for model in models if model}
 
     def _checked_allowed_models(self) -> list[str]:
-        """체크된 사용 모델 / Checked models in the allowed-models list."""
-        models: list[str] = []
-        for index in range(self.allowed_models_list.count()):
-            item = self.allowed_models_list.item(index)
-            if item and item.checkState() == Qt.CheckState.Checked:
-                models.append(item.text())
-        return models
+        """체크된 사용 모델 (목록 순서) / Checked models in list order."""
+        return [model for model, box in self._model_checks.items() if box.isChecked()]
 
     def _refresh_default_model_combo(self) -> None:
         """기본 모델 콤보 갱신 / Refresh default model combo from checked models."""
         checked = self._checked_allowed_models()
         preferred = self.config.ollama_model
-        current = self.model_combo.currentText().strip() or preferred
+        current = self.model_combo.currentText().strip()
         self.model_combo.blockSignals(True)
         self.model_combo.clear()
-        if checked:
-            self.model_combo.addItems(checked)
-        elif self._chat_models:
-            self.model_combo.addItem(preferred)
+        if not checked:
+            # 체크된 모델이 없으면 설치되지 않은 기본값을 보여주지 않고 안내만 표시
+            # With nothing checked, show a hint instead of an unavailable default
+            self.model_combo.addItem("사용 모델을 체크하세요")
+            self.model_combo.setEnabled(False)
         else:
-            self.model_combo.addItem(preferred)
-        target = current if current in checked else preferred
-        idx = self.model_combo.findText(target)
-        if idx >= 0:
-            self.model_combo.setCurrentIndex(idx)
+            self.model_combo.setEnabled(True)
+            self.model_combo.addItems(checked)
+            if current in checked:
+                target = current
+            elif preferred in checked:
+                target = preferred
+            else:
+                target = checked[0]
+            self.model_combo.setCurrentIndex(self.model_combo.findText(target))
         self.model_combo.blockSignals(False)
 
     def _refresh_models(self, client: OllamaClient | None = None) -> None:
@@ -495,24 +499,29 @@ class SettingsDialog(QDialog):
         """모델 목록을 UI에 반영 (HTTP 없음) / Apply chat models to UI without network."""
         self._chat_models = list(chat_models)
         allowed = self._effective_allowed_models()
+        # 목록이 비었으면 기본 모델 한 줄만 표시 / Show only the default model when the probe returned nothing
+        names = list(chat_models) if chat_models else [self.config.ollama_model]
 
-        self.allowed_models_list.blockSignals(True)
+        # 기존 행·체크박스 정리 후 재구성 / Rebuild rows and checkboxes
+        self._model_checks.clear()
         self.allowed_models_list.clear()
-        for model in chat_models:
-            item = QListWidgetItem(model)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            checked = model in allowed
-            item.setCheckState(
-                Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
-            )
-            self.allowed_models_list.addItem(item)
-        if not chat_models:
-            fallback = self.config.ollama_model
-            item = QListWidgetItem(fallback)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
-            self.allowed_models_list.addItem(item)
-        self.allowed_models_list.blockSignals(False)
+        for model in names:
+            row = QListWidgetItem()
+            box = QCheckBox(model)
+            box.setChecked(model in allowed)
+            self.allowed_models_list.addItem(row)
+            self.allowed_models_list.setItemWidget(row, box)
+            self._model_checks[model] = box
+
+        # 체크된 모델이 하나도 없으면 기본 모델(없으면 첫 모델)을 자동 체크
+        # Auto-check the default model (or the first one) when nothing is checked
+        if names and not any(box.isChecked() for box in self._model_checks.values()):
+            auto = self.config.ollama_model if self.config.ollama_model in self._model_checks else names[0]
+            self._model_checks[auto].setChecked(True)
+
+        # 신호는 모든 행 생성 후 연결 (중간 갱신 방지) / Connect signals after all rows exist
+        for box in self._model_checks.values():
+            box.toggled.connect(self._on_allowed_model_changed)
         self._refresh_default_model_combo()
 
     def _start_ollama_probe(self) -> None:
@@ -588,7 +597,7 @@ class SettingsDialog(QDialog):
         self._ollama_probe_worker = None
         return stop_probe_worker(worker, wait_ms=0)
 
-    def _on_allowed_model_changed(self, _item: QListWidgetItem) -> None:
+    def _on_allowed_model_changed(self, _checked: bool = False) -> None:
         """사용 모델 체크 변경 / Update default model choices when allowed set changes."""
         self._refresh_default_model_combo()
 

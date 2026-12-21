@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QDragEnterEvent, QDropEvent, QFont, QPixmap, QTextCursor
+from PyQt6.QtGui import QAction, QDragEnterEvent, QDropEvent, QFont, QMouseEvent, QPixmap, QTextCursor
 from PyQt6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -30,6 +31,7 @@ from local_pixel_office.chat_attachments import (
 )
 from local_pixel_office.constants import (
     CHAT_ATTACHMENT_MAX_FILES,
+    CHAT_BUTTON_ROW_SPACING_PX,
     CHAT_CONTINUE_USER_MESSAGE,
     CHAT_INPUT_FONT_FAMILIES,
     CHAT_INPUT_FONT_SIZE_PT,
@@ -65,10 +67,25 @@ from local_pixel_office.ollama_vision import image_attachment_validation_error
 from local_pixel_office.vscode_workspace import get_vscode_workspace
 
 
+class _ClickableAvatarLabel(QLabel):
+    """클릭 시 에이전트 전환 메뉴를 여는 아바타 라벨 / Clickable avatar label for agent switching."""
+
+    clicked = pyqtSignal()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt API
+        """좌클릭 시 clicked 시그널 발생 / Emit clicked on left mouse button press."""
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+
 class ChatPanel(QWidget):
     """선택된 에이전트 채팅 UI / Chat UI for selected agent."""
 
     message_sent = pyqtSignal(int, str, object)
+    agent_switch_requested = pyqtSignal(int)
 
     def __init__(self, agent_manager: AgentManager, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -83,18 +100,19 @@ class ChatPanel(QWidget):
 
         self.setObjectName("chatPanel")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(8)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(6)
 
         # 에이전트 헤더 (아바타·이름·활성·모델) / Agent header row matching mock
         header = QHBoxLayout()
         header.setSpacing(10)
-        self.avatar_label = QLabel()
+        self.avatar_label = _ClickableAvatarLabel()
+        self.avatar_label.setObjectName("agentAvatarBtn")
         self.avatar_label.setFixedSize(40, 40)
-        self.avatar_label.setStyleSheet(
-            "background-color: #24283b; border: 1px solid #3b4261; border-radius: 10px;"
-        )
+        self.avatar_label.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.avatar_label.setToolTip("클릭하여 에이전트 전환")
         self.avatar_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.avatar_label.clicked.connect(self._show_agent_switcher_menu)
         header.addWidget(self.avatar_label)
 
         title_col = QVBoxLayout()
@@ -129,7 +147,10 @@ class ChatPanel(QWidget):
         history_font.setFamilies(CHAT_INPUT_FONT_FAMILIES)
         history_font.setPointSize(CHAT_INPUT_FONT_SIZE_PT)
         self.history.setFont(history_font)
-        layout.addWidget(self.history, stretch=1)
+        # 대화 출력이 우측 패널의 주 영역(50% 이상)이 되도록 stretch 강화
+        # Give chat history dominant vertical stretch (50%+)
+        self.history.setMinimumHeight(260)
+        layout.addWidget(self.history, stretch=5)
 
         self.mcp_tool_bar = ChatMcpToolBar()
         layout.addWidget(self.mcp_tool_bar)
@@ -149,7 +170,7 @@ class ChatPanel(QWidget):
         self.input_box.setPlaceholderText(
             "메시지를 입력하세요... (Cmd+Enter 전송, 파일·이미지 드래그 첨부)"
         )
-        self.input_box.setMaximumHeight(100)
+        self.input_box.setFixedHeight(64)
         self.input_box.setEnabled(False)
         self.input_box.send_requested.connect(self._on_send)
         self.input_box.textChanged.connect(self._schedule_draft_save)
@@ -162,8 +183,13 @@ class ChatPanel(QWidget):
         self._draft_timer.timeout.connect(self._flush_draft)
         self._loading_draft = False
 
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(6)
+        # 하단 액션 버튼 행: 전용 컨테이너로 컴팩트 스타일 적용
+        # Bottom action row: dedicated container for compact button styling
+        action_bar = QWidget()
+        action_bar.setObjectName("chatActionBar")
+        btn_row = QHBoxLayout(action_bar)
+        btn_row.setContentsMargins(0, 0, 0, 0)
+        btn_row.setSpacing(CHAT_BUTTON_ROW_SPACING_PX)
         self.send_btn = QPushButton("전송")
         self.send_btn.setObjectName("primaryButton")
         self.send_btn.setEnabled(False)
@@ -224,8 +250,10 @@ class ChatPanel(QWidget):
         self.remove_action.triggered.connect(self._on_remove)
         more_menu.addAction(self.remove_action)
         self.more_btn.setMenu(more_menu)
+        # 더보기는 우측 끝으로 분리 / Push overflow menu to the far right
+        btn_row.addStretch(1)
         btn_row.addWidget(self.more_btn)
-        layout.addLayout(btn_row)
+        layout.addWidget(action_bar)
 
         apply_chat_action_button_widths(
             [
@@ -236,6 +264,16 @@ class ChatPanel(QWidget):
                 self.continue_btn,
             ]
         )
+        # 버튼은 내용 크기로 고정 / Keep action buttons at content size
+        for button in (
+            self.send_btn,
+            self.speech_btn,
+            self.cancel_btn,
+            self.clear_waiting_btn,
+            self.continue_btn,
+            self.more_btn,
+        ):
+            button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         # 라벨 기준 최소 폭(더보기 포함) / Min width from all action labels incl. overflow
         self.setMinimumWidth(
             max(CHAT_PANEL_MIN_WIDTH, minimum_chat_action_row_width())
@@ -243,6 +281,37 @@ class ChatPanel(QWidget):
 
         self._install_drop_targets()
         self.agent_manager.model_prompt_captured.connect(self._on_model_prompt_captured)
+
+    def _show_agent_switcher_menu(self) -> None:
+        """아바타 클릭 시 에이전트 전환 메뉴 표시 / Show agent switcher popup menu below avatar."""
+        menu = self._build_agent_switcher_menu()
+        anchor = self.avatar_label.mapToGlobal(self.avatar_label.rect().bottomLeft())
+        menu.exec(anchor)
+
+    def _build_agent_switcher_menu(self) -> QMenu:
+        """등록된 에이전트 목록 메뉴 구성 / Build popup menu listing all registered agents."""
+        menu = QMenu(self)
+        agents = sorted(self.agent_manager.agents.values(), key=lambda agent: agent.id)
+        if not agents:
+            empty_action = QAction("등록된 에이전트가 없습니다", menu)
+            empty_action.setEnabled(False)
+            menu.addAction(empty_action)
+            return menu
+        for agent in agents:
+            label = f"{agent.name} ({agent.model})" if agent.model else agent.name
+            action = QAction(label, menu)
+            action.setCheckable(True)
+            action.setChecked(agent.id == self._current_agent_id)
+            action.triggered.connect(
+                lambda _checked=False, agent_id=agent.id: self._request_agent_switch(agent_id)
+            )
+            menu.addAction(action)
+        return menu
+
+    def _request_agent_switch(self, agent_id: int) -> None:
+        """에이전트 전환 시그널 전달 / Emit request to switch active agent."""
+        if agent_id != self._current_agent_id:
+            self.agent_switch_requested.emit(agent_id)
 
     def _install_drop_targets(self) -> None:
         """드래그앤드롭 대상 등록 / Register widgets that accept file drops."""

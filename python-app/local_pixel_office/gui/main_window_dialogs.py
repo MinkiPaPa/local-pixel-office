@@ -100,7 +100,7 @@ class MainWindowDialogsMixin:
         path, _ = QFileDialog.getSaveFileName(
             self,
             "진단 번들 저장",
-            f"local-pixel-office-diagnostics.zip",
+            "local-pixel-office-diagnostics.zip",
             "ZIP (*.zip)",
         )
         if not path:

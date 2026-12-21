@@ -11,17 +11,23 @@ from ctypes import c_char_p, c_void_p
 from PyQt6.QtCore import QLocale, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QAction,
+    QColor,
     QFont,
     QGuiApplication,
     QInputMethodEvent,
     QKeyEvent,
     QKeySequence,
+    QPainter,
+    QPalette,
     QTextCursor,
 )
 from PyQt6.QtWidgets import QTextEdit
 
 from local_pixel_office.constants import (
     CHAT_IME_WARMUP_CHAR,
+    CHAT_INPUT_CARET_BLINK_MS,
+    CHAT_INPUT_CARET_COLOR,
+    CHAT_INPUT_CARET_WIDTH,
     CHAT_INPUT_FONT_FAMILIES,
     CHAT_INPUT_FONT_SIZE_PT,
     CHAT_INPUT_MAX_ASCII_LEAK_CHARS,
@@ -306,6 +312,11 @@ def _korean_input_active_now() -> bool:
     return False
 
 
+def _is_ascii_letter_text(text: str) -> bool:
+    """한글 두벌식 IME 조합 대상인 ASCII 영문 알파벳 여부 / Whether text is ASCII letters composed by Korean IME."""
+    return bool(text) and text.isascii() and text.isalpha()
+
+
 class ChatInputEdit(QTextEdit):
     """한글 IME 지원 채팅 입력 / Chat input with Korean IME-friendly handling."""
 
@@ -315,11 +326,25 @@ class ChatInputEdit(QTextEdit):
         super().__init__(parent)
         self.setObjectName("chatInputEdit")
         self.setAcceptRichText(False)
+        # macOS 한글 IME 준비(문서 편집) 후 Qt 기본 커서 깜빡임이 멈추므로 직접 그린다
+        # Qt's native caret stops blinking after the macOS IME warmup edit, so draw our own
+        self.setCursorWidth(0)
+        self._caret_visible = False
+        self._caret_timer = QTimer(self)
+        self._caret_timer.setInterval(CHAT_INPUT_CARET_BLINK_MS)
+        self._caret_timer.timeout.connect(self._toggle_caret)
+        self.cursorPositionChanged.connect(self._restart_caret_blink)
+        self.textChanged.connect(self._restart_caret_blink)
+        pal = self.palette()
+        pal.setColor(QPalette.ColorRole.Text, QColor("#e4e8f7"))
+        self.setPalette(pal)
+        self.viewport().setPalette(pal)
         self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled, True)
         self.setInputMethodHints(Qt.InputMethodHint.ImhNone)
         self._ime_has_preedit = False
         self._awaiting_first_ime = False
         self._guard_first_syllable = False
+        self._saved_placeholder = ""
         self._last_korean_input_active = _korean_input_active_now()
         self._input_poll_timer = QTimer(self)
         self._input_poll_timer.setInterval(CHAT_INPUT_SOURCE_POLL_MS)
@@ -333,6 +358,34 @@ class ChatInputEdit(QTextEdit):
         font.setFamilies(CHAT_INPUT_FONT_FAMILIES)
         font.setPointSize(CHAT_INPUT_FONT_SIZE_PT)
         self.setFont(font)
+
+    def _caret_should_draw(self) -> bool:
+        """커서 표시 조건 (포커스 + 활성 창 + 조합 중 아님) / Caret draw condition."""
+        return (
+            self._caret_visible
+            and self.hasFocus()
+            and self.isActiveWindow()
+            and not self._ime_has_preedit
+        )
+
+    def _restart_caret_blink(self) -> None:
+        """입력/이동 시 커서를 즉시 표시하고 깜빡임 재시작 / Show caret now and restart blink."""
+        if not self.hasFocus():
+            return
+        self._caret_visible = True
+        self._caret_timer.start()
+        self.viewport().update()
+
+    def _stop_caret_blink(self) -> None:
+        """커서 깜빡임 중지 및 숨김 / Stop blinking and hide the caret."""
+        self._caret_timer.stop()
+        self._caret_visible = False
+        self.viewport().update()
+
+    def _toggle_caret(self) -> None:
+        """깜빡임 타이머 콜백 / Blink timer tick."""
+        self._caret_visible = not self._caret_visible
+        self.viewport().update()
 
     def _install_send_shortcuts(self) -> None:
         """전송 단축키 (IME 간섭 없음) / Send shortcuts without IME interference."""
@@ -387,6 +440,11 @@ class ChatInputEdit(QTextEdit):
             return False
         text = event.text()
         if not text or not text.isprintable():
+            return False
+        # 한글 IME가 조합하는 키는 영문 알파벳(a-z, A-Z)뿐이므로
+        # 마침표·쉼표 등 특수문자, 숫자, 공백은 직접 입력을 허용한다.
+        # Korean IME only composes ASCII letters (a-z, A-Z); allow punctuation, digits, and space directly.
+        if not _is_ascii_letter_text(text):
             return False
         return (
             self._guard_first_syllable
@@ -561,10 +619,18 @@ class ChatInputEdit(QTextEdit):
             self._guard_first_syllable = False
             self._awaiting_first_ime = False
 
+    def setPlaceholderText(self, text: str) -> None:  # noqa: N802 - Qt API
+        """안내 문구 저장 (포커스 중에는 숨김) / Store placeholder text (hidden while focused)."""
+        self._saved_placeholder = text or ""
+        super().setPlaceholderText("" if self.hasFocus() else self._saved_placeholder)
+
     def focusInEvent(self, event) -> None:  # noqa: ANN001, N802 - Qt API
-        """포커스 획득 시 IME 준비 / Prime IME when the field gains focus."""
+        """포커스 획득 시 안내 문구 숨김 및 IME 준비 / Hide placeholder and prime IME on focus."""
         super().focusInEvent(event)
+        super().setPlaceholderText("")
+        self.ensureCursorVisible()
         self._ime_has_preedit = False
+        self._restart_caret_blink()
         self._last_korean_input_active = _korean_input_active_now()
         self._guard_first_syllable = self._last_korean_input_active
         self._awaiting_first_ime = self._last_korean_input_active
@@ -572,15 +638,35 @@ class ChatInputEdit(QTextEdit):
         QTimer.singleShot(0, self._warmup_macos_ime)
 
     def focusOutEvent(self, event) -> None:  # noqa: ANN001, N802 - Qt API
-        """포커스 해제 시 조합 상태 초기화 / Reset composition state on focus loss."""
+        """포커스 해제 시 안내 문구 복원 및 조합 상태 초기화 / Restore placeholder and reset IME on blur."""
         self._input_poll_timer.stop()
+        self._stop_caret_blink()
         self._awaiting_first_ime = False
         self._guard_first_syllable = False
         self._ime_has_preedit = False
+        super().setPlaceholderText(self._saved_placeholder)
         super().focusOutEvent(event)
+
+    def paintEvent(self, event) -> None:  # noqa: ANN001, N802 - Qt API
+        """기본 렌더링 후 직접 커서 그리기 / Paint text, then draw the self-managed caret."""
+        super().paintEvent(event)
+        if not self._caret_should_draw():
+            return
+        rect = self.cursorRect()
+        # 빈 문서에서 IME 준비 후 커서 높이가 줄어드는 경우 보정 / Keep full line height on empty doc
+        height = max(rect.height(), self.fontMetrics().height())
+        painter = QPainter(self.viewport())
+        painter.fillRect(rect.x(), rect.y(), CHAT_INPUT_CARET_WIDTH, height, QColor(CHAT_INPUT_CARET_COLOR))
+        painter.end()
 
     def changeEvent(self, event) -> None:  # noqa: ANN001, N802 - Qt API
         """입력 소스 변경 시 IME 재초기화 / Re-prime IME on input source change."""
+        if event.type() == event.Type.ActivationChange:
+            # 창 활성 상태에 맞춰 커서 표시 갱신 / Sync caret with window activation
+            if self.isActiveWindow():
+                self._restart_caret_blink()
+            else:
+                self.viewport().update()
         if event.type() == event.Type.LanguageChange:
             self._check_input_source_transition()
             if _korean_input_active_now():
@@ -612,6 +698,8 @@ class ChatInputEdit(QTextEdit):
         super().inputMethodEvent(event)
         if not event.preeditString():
             self._ime_has_preedit = False
+        # 조합 시작/종료 시 커서 표시 갱신 / Refresh caret when composition starts or ends
+        self._restart_caret_blink()
         if not event.commitString():
             return
         # 커밋 문자열은 항상 NFC 복구 — 한글 소스 오탐 시에도 자모 분리 방지

@@ -88,6 +88,19 @@ class MainWindowAgentsMixin:
         self.seat_btn.setEnabled(True)
         self.office_widget.update()
 
+    def _on_unity_agent_selected(self, agent_id: int) -> None:
+        """
+        Unity 뷰에서 캐릭터 선택 후 채팅 입력창으로 포커스 이동 (웹뷰가 키 입력을 잡지 않도록).
+        Select an agent from the Unity view, then move focus to the chat input
+        so keystrokes are not left in the web view.
+        """
+        self._on_agent_selected(agent_id)
+        if self.layout_editor.active:
+            return
+        self.chat_panel.input_box.setFocus()
+        # Unity에 선택 표시 즉시 반영 / Push the selection ring to Unity immediately
+        self.unity_office_widget.push_office_state()
+
     def _on_status_changed(self, agent_id: int, status: str) -> None:
         """상태 변경 / Handle status change."""
         self.chat_panel.on_status_changed(agent_id, status)
@@ -119,6 +132,8 @@ class MainWindowAgentsMixin:
         """좌석 변경 모드 / Start seat assignment."""
         if self._selected_agent_id is not None:
             self.office_widget.start_seat_assign(self._selected_agent_id)
+            # Unity 뷰에도 좌석 변경 모드 전달 / Mirror seat-assign mode to the Unity view
+            self.unity_office_widget.start_seat_assign(self._selected_agent_id)
             self.status_bar.showMessage("빈 좌석(민트색)을 클릭하여 할당하세요.", 5000)
 
     def _on_seat_clicked(self, seat_uid: str) -> None:
@@ -133,6 +148,7 @@ class MainWindowAgentsMixin:
             self._sync_office()
             self.status_bar.showMessage("좌석이 변경되었습니다.", 3000)
         self.office_widget.clear_seat_assign()
+        self.unity_office_widget.clear_seat_assign()
 
     def _on_zoom_changed(self, zoom: int) -> None:
         """줌 변경 / Handle zoom change."""

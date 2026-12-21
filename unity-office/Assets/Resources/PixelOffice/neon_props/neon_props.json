@@ -1,0 +1,166 @@
+{
+ "props": [
+  {
+   "key": "workstation",
+   "w": 63,
+   "h": 60,
+   "pivot_x": 27,
+   "pivot_y": 43,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "office_chair",
+   "w": 46,
+   "h": 53,
+   "pivot_x": 17,
+   "pivot_y": 40,
+   "shadow": true,
+   "glow": false
+  },
+  {
+   "key": "meeting_table",
+   "w": 77,
+   "h": 57,
+   "pivot_x": 36,
+   "pivot_y": 36,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "monitor",
+   "w": 29,
+   "h": 28,
+   "pivot_x": 12,
+   "pivot_y": 19,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "lounge_sofa",
+   "w": 67,
+   "h": 53,
+   "pivot_x": 30,
+   "pivot_y": 35,
+   "shadow": true,
+   "glow": false
+  },
+  {
+   "key": "armchair",
+   "w": 47,
+   "h": 44,
+   "pivot_x": 20,
+   "pivot_y": 31,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "coffee_table",
+   "w": 46,
+   "h": 37,
+   "pivot_x": 21,
+   "pivot_y": 25,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "side_table",
+   "w": 38,
+   "h": 37,
+   "pivot_x": 16,
+   "pivot_y": 26,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "data_shelf",
+   "w": 55,
+   "h": 66,
+   "pivot_x": 20,
+   "pivot_y": 51,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "planter_box",
+   "w": 47,
+   "h": 41,
+   "pivot_x": 21,
+   "pivot_y": 28,
+   "shadow": true,
+   "glow": false
+  },
+  {
+   "key": "smart_bin",
+   "w": 33,
+   "h": 33,
+   "pivot_x": 14,
+   "pivot_y": 23,
+   "shadow": true,
+   "glow": false
+  },
+  {
+   "key": "glass_board",
+   "w": 60,
+   "h": 70,
+   "pivot_x": 23,
+   "pivot_y": 54,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "neon_sign",
+   "w": 46,
+   "h": 57,
+   "pivot_x": 17,
+   "pivot_y": 45,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "neon_sign_amber",
+   "w": 46,
+   "h": 57,
+   "pivot_x": 17,
+   "pivot_y": 45,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "holo_display",
+   "w": 48,
+   "h": 61,
+   "pivot_x": 17,
+   "pivot_y": 47,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "coffee_machine",
+   "w": 46,
+   "h": 54,
+   "pivot_x": 17,
+   "pivot_y": 42,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "neon_lamp",
+   "w": 42,
+   "h": 62,
+   "pivot_x": 13,
+   "pivot_y": 50,
+   "shadow": true,
+   "glow": true
+  },
+  {
+   "key": "pouf",
+   "w": 38,
+   "h": 32,
+   "pivot_x": 17,
+   "pivot_y": 22,
+   "shadow": true,
+   "glow": true
+  }
+ ]
+}

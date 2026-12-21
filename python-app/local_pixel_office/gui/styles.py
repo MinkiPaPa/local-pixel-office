@@ -1,5 +1,7 @@
 """픽셀 아트 UI 스타일 / Pixel-art UI styles (Tokyo Night + purple accents)."""
 
+import sys
+
 from local_pixel_office.constants import (
     SETTINGS_DIALOG_FONT_SIZE_PX,
     UI_BASE_FONT_SIZE_PX,
@@ -7,10 +9,12 @@ from local_pixel_office.constants import (
     UI_TITLE_FONT_SIZE_PX,
 )
 
-UI_FONT_STACK = (
-    '"Apple SD Gothic Neo", "Nanum Gothic", '
-    '"Noto Sans CJK KR", "Helvetica Neue", sans-serif'
-)
+# macOS는 설치된 기본 폰트만 사용 (없는 폰트 별칭 탐색 경고 방지)
+# macOS uses installed system fonts only (avoids missing-font alias scan warnings)
+if sys.platform == "darwin":
+    UI_FONT_STACK = '"Apple SD Gothic Neo", "Helvetica Neue"'
+else:
+    UI_FONT_STACK = '"Malgun Gothic", "Nanum Gothic", "Noto Sans CJK KR", sans-serif'
 MONO_FONT_STACK = '"Menlo", "Monaco", "Courier New", monospace'
 
 # 첨부 레퍼런스 톤 / Reference palette from product mock
@@ -47,8 +51,21 @@ QWidget#chatPanel {{
     border: 1px solid #2a2e3a;
     border-radius: 10px;
 }}
+/* 에이전트 전환용 아바타 버튼 / Clickable agent avatar switcher */
+QLabel#agentAvatarBtn {{
+    background-color: #24283b;
+    border: 1px solid #3b4261;
+    border-radius: 10px;
+}}
+QLabel#agentAvatarBtn:hover {{
+    border-color: #7c6cff;
+    background-color: #2f3549;
+}}
 QPlainTextEdit#chatInputEdit, QTextEdit#chatInputEdit {{
     font-family: {UI_FONT_STACK};
+}}
+QPlainTextEdit#chatInputEdit:focus, QTextEdit#chatInputEdit:focus {{
+    border: 1px solid #7c6cff;
 }}
 QDialog {{
     background-color: #1a1b26;
@@ -255,6 +272,41 @@ QPushButton#ghostButton:hover {{
     border-color: #7c6cff;
     color: #c0caf5;
 }}
+/* 상단 툴바 메뉴 버튼 크기 최적화 / Compact top toolbar menu buttons */
+QWidget#topToolbar QPushButton {{
+    padding: 4px 10px;
+    min-height: 24px;
+    max-height: 28px;
+    border-radius: 6px;
+    font-size: 12px;
+}}
+/* 아티팩트 비우기 버튼 최소 크기 / Minimal artifact clear button */
+QPushButton#artifactClearBtn {{
+    background-color: transparent;
+    border: 1px solid #3b4261;
+    border-radius: 4px;
+    color: #7982a9;
+    padding: 1px 8px;
+    min-height: 18px;
+    max-height: 20px;
+    font-size: 11px;
+}}
+QPushButton#artifactClearBtn:hover {{
+    border-color: #7c6cff;
+    color: #c0caf5;
+}}
+/* 채팅 하단 액션 버튼 컴팩트화 / Compact chat action buttons */
+QWidget#chatActionBar QPushButton, QWidget#chatActionBar QToolButton {{
+    padding: 3px 10px;
+    min-height: 20px;
+    max-height: 20px;
+    border-radius: 6px;
+    font-size: 12px;
+}}
+QWidget#chatActionBar QToolButton::menu-indicator {{
+    image: none;
+    width: 0px;
+}}
 QPushButton#attachmentRemoveBtn {{
     background-color: #3b4261;
     color: #c0caf5;
@@ -287,6 +339,19 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox {{
 QComboBox::drop-down {{
     border: none;
     width: 28px;
+}}
+/* CSS 삼각형으로 화살표 명시 (스타일 적용 시 기본 화살표가 사라지는 문제 방지)
+   Explicit CSS triangle arrow (default arrow disappears once the drop-down is styled) */
+QComboBox::down-arrow {{
+    width: 0px;
+    height: 0px;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #c0caf5;
+    margin-right: 10px;
+}}
+QComboBox:disabled {{
+    color: #565f89;
 }}
 QComboBox QAbstractItemView {{
     background-color: #1a1b26;

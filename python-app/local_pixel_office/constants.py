@@ -1,5 +1,6 @@
 """전역 상수 / Global constants."""
 
+import sys
 from pathlib import Path
 
 # 앱 데이터 디렉터리 / App data directory (~/.local-pixel-office)
@@ -42,7 +43,7 @@ WINDOW_MIN_WIDTH = WINDOW_DEFAULT_WIDTH
 WINDOW_MIN_HEIGHT = WINDOW_DEFAULT_HEIGHT
 CHAT_PANEL_MIN_WIDTH = 500
 CHAT_PANEL_HORIZONTAL_MARGINS_PX = 16
-CHAT_BUTTON_HORIZONTAL_PADDING_PX = 28
+CHAT_BUTTON_HORIZONTAL_PADDING_PX = 22
 CHAT_BUTTON_ROW_SPACING_PX = 6
 OFFICE_PANEL_MIN_WIDTH = 400
 WINDOW_CHROME_HEIGHT_PX = 88
@@ -71,17 +72,28 @@ LAYOUT_MAX_COLS = 64
 LAYOUT_MAX_ROWS = 64
 
 # 채팅 입력 / Chat input
-CHAT_INPUT_FONT_FAMILIES = [
-    "Apple SD Gothic Neo",
-    "Nanum Gothic",
-    "Noto Sans CJK KR",
-    "Helvetica Neue",
-    "sans-serif",
-]
+# macOS에는 기본 한글 폰트만 지정 (없는 폰트는 Qt가 별칭 탐색으로 지연·경고 발생)
+# macOS uses built-in Korean fonts only; missing families trigger Qt alias-scan delay and warnings
+if sys.platform == "darwin":
+    CHAT_INPUT_FONT_FAMILIES = [
+        "Apple SD Gothic Neo",
+        "Helvetica Neue",
+    ]
+else:
+    CHAT_INPUT_FONT_FAMILIES = [
+        "Malgun Gothic",
+        "Nanum Gothic",
+        "Noto Sans CJK KR",
+        "sans-serif",
+    ]
 CHAT_INPUT_FONT_SIZE_PT = 12
 CHAT_INPUT_MAX_ASCII_LEAK_CHARS = 6
 CHAT_IME_WARMUP_CHAR = "\u200b"
 CHAT_INPUT_SOURCE_POLL_MS = 200
+# 채팅 입력 커서 직접 렌더링 설정 / Self-drawn chat input caret settings
+CHAT_INPUT_CARET_COLOR = "#c0caf5"
+CHAT_INPUT_CARET_WIDTH = 2
+CHAT_INPUT_CARET_BLINK_MS = 530
 CHAT_ATTACHMENT_MAX_FILES = 5
 CHAT_ATTACHMENT_MAX_CHARS_PER_FILE = 12_000
 CHAT_ATTACHMENT_MAX_TOTAL_CHARS = 24_000

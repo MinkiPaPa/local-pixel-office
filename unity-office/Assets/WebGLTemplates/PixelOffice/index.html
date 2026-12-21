@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Pixel Office - Unity 2.5D</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #12131a;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #12131a;
+    }
+    /* HTML 말풍선 오버레이 레이어 / HTML speech bubble overlay layer */
+    #bubble-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .agent-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      max-width: 190px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(24, 26, 39, 0.92);
+      border: 1px solid rgba(125, 207, 255, 0.55);
+      color: #e4e8f7;
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: center;
+      white-space: pre-line;
+      word-break: keep-all;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .agent-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-width: 5px 5px 0 5px;
+      border-style: solid;
+      border-color: rgba(125, 207, 255, 0.55) transparent transparent transparent;
+    }
+    .agent-bubble[data-type="working"] {
+      border-color: rgba(122, 162, 247, 0.85);
+      color: #c0caf5;
+    }
+    .agent-bubble[data-type="thinking"] {
+      border-color: rgba(187, 154, 247, 0.85);
+      color: #d6c4ff;
+    }
+    .agent-bubble[data-type="permission"] {
+      border-color: rgba(247, 118, 142, 0.9);
+      color: #ff9db0;
+    }
+    .agent-bubble[data-type="waiting"] {
+      border-color: rgba(224, 175, 104, 0.85);
+      color: #f3d098;
+    }
+  </style>
+  <script src="qwebchannel.js"></script>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="bubble-layer"></div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    var unityInstance = null;
+    var pendingSnapshot = null;
+    var bubbleLayer = document.getElementById("bubble-layer");
+    var bubbleNodes = {};
+
+    // 말풍선 표시 텍스트 결정 / Resolve display text for each bubble type
+    function resolveBubbleDisplayText(item) {
+      if (item.text && item.text.trim().length > 0) {
+        return item.text;
+      }
+      switch (item.type) {
+        case "thinking": return "생각 중...";
+        case "working": return "작업 중...";
+        case "waiting": return "대기 중";
+        case "permission": return "확인 필요!";
+        default: return "";
+      }
+    }
+
+    // Unity에서 전달된 에이전트 말풍선 좌표·텍스트 렌더링 / Render agent bubbles pushed from Unity
+    window.updatePixelOfficeBubbles = function (jsonStr) {
+      var list;
+      try {
+        list = JSON.parse(jsonStr || "[]");
+      } catch (e) {
+        return;
+      }
+      var seen = {};
+      for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        var text = resolveBubbleDisplayText(item);
+        if (!text) continue;
+        var key = String(item.id);
+        seen[key] = true;
+        var el = bubbleNodes[key];
+        if (!el) {
+          el = document.createElement("div");
+          el.className = "agent-bubble";
+          bubbleLayer.appendChild(el);
+          bubbleNodes[key] = el;
+        }
+        el.setAttribute("data-type", item.type || "idle");
+        if (el.textContent !== text) {
+          el.textContent = text;
+        }
+        el.style.left = (item.vx * 100).toFixed(2) + "%";
+        el.style.top = ((1 - item.vy) * 100).toFixed(2) + "%";
+      }
+      for (var id in bubbleNodes) {
+        if (!seen[id]) {
+          bubbleNodes[id].remove();
+          delete bubbleNodes[id];
+        }
+      }
+    };
+
+    function dispatchSnapshotToUnity(jsonStr) {
+      if (unityInstance) {
+        unityInstance.SendMessage("UnityBridgeClient", "OnOfficeSnapshot", jsonStr);
+      } else {
+        pendingSnapshot = jsonStr;
+      }
+    }
+
+    // PyQt6 QWebChannel 연결 / Connect to PyQt6 QWebChannel bridge
+    if (typeof qt !== "undefined" && qt.webChannelTransport) {
+      new QWebChannel(qt.webChannelTransport, function (channel) {
+        window.pixelOfficeBridge = channel.objects.pixelOfficeBridge;
+        window.pixelOfficeBridge.state_updated.connect(function (jsonStr) {
+          dispatchSnapshotToUnity(jsonStr);
+        });
+      });
+    }
+
+    var canvas = document.querySelector("#unity-canvas");
+    createUnityInstance(canvas, {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "{{{ COMPANY_NAME }}}",
+      productName: "{{{ PRODUCT_NAME }}}",
+      productVersion: "{{{ PRODUCT_VERSION }}}",
+      // 영구 저장 경로 자동 동기화 (수동 Sync deprecated 경고 방지)
+      // Auto-sync persistentDataPath (avoids deprecated manual-sync warning)
+      autoSyncPersistentDataPath: true
+    }).then(function (instance) {
+      unityInstance = instance;
+      if (pendingSnapshot) {
+        dispatchSnapshotToUnity(pendingSnapshot);
+        pendingSnapshot = null;
+      }
+    }).catch(function (err) {
+      console.error("Unity WebGL init error:", err);
+    });
+  </script>
+</body>
+</html>

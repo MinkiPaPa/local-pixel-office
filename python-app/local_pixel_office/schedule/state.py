@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 
 from local_pixel_office.constants import APP_DATA_DIR
 from local_pixel_office.persistence import ensure_private_dir, write_text_atomically

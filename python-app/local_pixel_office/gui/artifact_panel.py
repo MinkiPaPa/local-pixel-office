@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -33,24 +34,31 @@ class ArtifactPanel(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(4)
 
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
         header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
         header.addWidget(QLabel("아티팩트"))
         header.addStretch()
+        # 아티팩트 비우기 버튼은 라벨 높이에 맞춰 최소 크기로 배치 / Keep clear button minimal on header row
         self.clear_btn = QPushButton("비우기")
-        self.clear_btn.setFlat(True)
+        self.clear_btn.setObjectName("artifactClearBtn")
+        self.clear_btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.clear_btn.clicked.connect(self._on_clear)
         header.addWidget(self.clear_btn)
         root.addLayout(header)
 
+        # 아티팩트 목록·본문은 각각 약 2줄 높이로 고정해 대화 영역 확보
+        # Keep artifact list & body ~2 lines tall so chat history stays primary
         self.list_widget = QListWidget()
-        self.list_widget.setMaximumHeight(96)
+        self.list_widget.setFixedHeight(46)
         self.list_widget.currentRowChanged.connect(self._on_row_changed)
         root.addWidget(self.list_widget)
 
         self.body = QPlainTextEdit()
         self.body.setReadOnly(True)
         self.body.setPlaceholderText("도구 결과·핸드오프 요약이 여기에 고정됩니다.")
-        self.body.setMaximumHeight(140)
+        self.body.setFixedHeight(46)
         root.addWidget(self.body)
 
         self.refresh()

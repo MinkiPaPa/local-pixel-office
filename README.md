@@ -4,47 +4,52 @@
 [![Release](https://img.shields.io/github/v/release/MinkiPaPa/local-pixel-office)](https://github.com/MinkiPaPa/local-pixel-office/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-macOS용 **픽셀 아트 가상 오피스**에서 로컬 LLM([Ollama](https://ollama.com/)) 에이전트와 협업하는 데스크톱 앱입니다.  
-채팅 · RAG · MCP(터미널/엑셀/메일/VS Code/Jamf)를 한 화면에 모았습니다.
+macOS용 **픽셀 아트 가상 오피스**에서 로컬 LLM([Ollama](https://ollama.com/)) 에이전트와 협업하는 데스크톱 애플리케이션입니다.
+PyQt6 기반 데스크톱 UI에 **Unity WebGL 2.5D 아이소메트릭 오피스 뷰어**, **Ollama 채팅**, **로컬 RAG**, **MCP 도구(터미널·엑셀·메일·VS Code·Jamf)**를 통합했습니다.
 
 <p align="center">
-  <img src="docs/images/screenshot-main.png" alt="Local Pixel Office 메인 화면 (실기기 캡처)" width="900" />
+  <img src="docs/images/screenshot-main.png" alt="Local Pixel Office 메인 화면" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/images/office-canvas.png" alt="픽셀 오피스 캔버스" width="520" />
+  <img src="docs/images/office-canvas.png" alt="Unity 2.5D 아이소메트릭 픽셀 오피스" width="440" />
   &nbsp;
-  <img src="docs/images/app-icon.png" alt="앱 아이콘" width="96" />
+  <img src="docs/images/screenshot-chat.png" alt="채팅·아티팩트 패널" width="440" />
 </p>
+
+---
 
 ## 주요 기능
 
-| 영역 | 내용 |
-|------|------|
-| **픽셀 오피스** | 에이전트 캐릭터 · 좌석 · 레이아웃 편집 · 상태 말풍선 |
-| **Ollama 채팅** | 스트리밍 응답 · 모델 allowlist · 첨부/비전 |
-| **RAG** | 로컬 문서 인덱싱 · 폴더 감시 · 웹 검색(옵션) |
-| **MCP** | office / excel / mail / vscode / terminal / Jamf docs / Jamf Pro(읽기) |
-| **생산성** | ⌘K 팔레트 · 아티팩트 · 초안 복구 · 진단 zip · 스킬 팩 · 받아쓰기 안내 |
-| **보안** | Terminal risk-ack · 명령 Confirm · 감사 로그 · Keychain 비밀 |
+| 영역 | 설명 |
+|---|---|
+| **2.5D Unity 픽셀 오피스** | NEON OFFICE 에셋 기반 아이소메트릭 2.5D 오피스, 캐릭터 클릭 선택, 좌석 변경, 한글 HTML 말풍선 오버레이, 2D 캔버스 폴백 전환 |
+| **Ollama 채팅** | 스트리밍 응답, 모델 체크박스 선택 및 기본 모델 설정, 파일/이미지 첨부 및 비전 지원, 아바타 클릭 에이전트 빠른 전환, macOS 한글 IME 조합 안정화 |
+| **로컬 RAG** | 로컬 문서 인덱싱(임베딩), 감시 폴더 자동 반영, 옵션 웹 검색 |
+| **MCP 연동** | `office`, `excel`, `mail`, `vscode`, `terminal`, `Jamf docs`, `Jamf Pro(읽기)` 로컬 도구 지원 |
+| **생산성 기능** | 커맨드 팔레트(`Cmd+K`), 아티팩트 고정 패널, 작성 중 초안 자동 복구, 진단 번들(`.zip`) 내보내기, 역할별 스킬 팩(`python-app/skills/`) |
+| **보안 및 개인정보** | 터미널 위험 동의(risk-ack), 명령 실행 전 확인(Confirm), 감사 로그, macOS Keychain 비밀 저장, 모든 대화·인덱스 데이터 로컬 저장 |
 
-<p align="center">
-  <img src="docs/images/screenshot-chat.png" alt="채팅·MCP·아티팩트 패널" width="900" />
-</p>
+---
 
 ## 요구 사항
 
 - **macOS** 13+ 권장 (최소 12+)
-- **Python** 3.11+ (소스 실행 시)
+- **Python** 3.11+ (가상환경 `.venv` 사용 권장)
 - **[Ollama](https://ollama.com/)** (`ollama serve`)
+- (선택) **Unity 6.7 LTS** (`unity-office/` WebGL 재빌드 시)
 
 ```bash
-ollama pull llama3.2          # 또는 사용 중인 채팅 모델
-ollama pull nomic-embed-text  # RAG 임베딩
+ollama pull llama3.2          # 또는 사용 중인 채팅 모델 (예: gemma4:latest)
+ollama pull nomic-embed-text  # RAG 임베딩 모델
 ollama serve
 ```
 
-## 빠른 시작 (소스)
+---
+
+## 설치 및 실행
+
+### 1. 소스 코드로 실행
 
 ```bash
 git clone https://github.com/MinkiPaPa/local-pixel-office.git
@@ -53,15 +58,7 @@ chmod +x run.sh
 ./run.sh
 ```
 
-## 릴리즈 앱 (.app)
-
-[Releases](https://github.com/MinkiPaPa/local-pixel-office/releases)에서 `Local-Pixel-Office-*-macos-unsigned.zip`을 받으세요.
-
-- **서명·공증 없는 내부 테스트 빌드**입니다.
-- Gatekeeper: 앱을 **우클릭 → 열기**.
-- 공증 배포: [python-app/docs/BUILD_AND_NOTARIZE.md](python-app/docs/BUILD_AND_NOTARIZE.md)
-
-로컬에서 다시 빌드:
+### 2. macOS 앱 번들(`.app`) 빌드 및 실행
 
 ```bash
 cd python-app
@@ -69,56 +66,85 @@ cd python-app
 open "dist/Local Pixel Office.app"
 ```
 
-## 사용 흐름
+- GitHub [Releases](https://github.com/MinkiPaPa/local-pixel-office/releases)의 `Local-Pixel-Office-*-macos-unsigned.zip`은 서명·공증이 없는 테스트 빌드입니다.
+- Gatekeeper 경고가 표시되면 앱을 **우클릭 -> 열기**로 실행합니다.
+- 공증 배포가 필요한 경우 Apple Developer ID 인증서로 `codesign` 후 `xcrun notarytool submit`으로 공증을 진행합니다.
 
-1. Ollama 실행 후 앱 기동  
-2. **+ Agent**로 역할(일반/코딩/문서/메일) 선택  
-3. 채팅으로 질문 · MCP 도구는 설정에서 동의/Confirm 후 사용  
-4. **⌘K**로 설정·RAG·MCP·진단 번들 빠른 실행  
+---
 
-자세한 시나리오(RAG / VS Code / Terminal / Excel / Mail / Jamf):  
-**[python-app/docs/USER_GUIDE.md](python-app/docs/USER_GUIDE.md)**
+## 기본 사용 흐름
+
+1. `ollama serve` 실행 후 앱을 시작합니다.
+2. 상단 메뉴(**에이전트, 레이아웃, 좌석변경, RAG, MCP, MAIL, 환경설정, 로그**)에서 기능을 선택합니다.
+   - **에이전트**: 새 Ollama 에이전트 추가
+   - **레이아웃**: 오피스 가구·타일 편집 모드 전환
+   - **좌석변경**: 선택한 에이전트의 좌석을 클릭으로 재배치
+   - **환경설정**: 사용할 Ollama 모델 체크 및 기본 모델, 메일 클라이언트, 사운드 등 설정
+3. 좌측 오피스에서 캐릭터를 클릭하거나, 우측 채팅 패널 상단의 **에이전트 아바타**를 클릭해 대화할 에이전트를 전환합니다.
+4. 하단 입력창에 메시지를 입력하고 `Cmd+Enter` 또는 **전송** 버튼으로 대화합니다.
+
+---
+
+## Unity WebGL 오피스 빌드 (선택)
+
+`unity-office/`의 C# 스크립트나 씬을 수정한 경우 Unity 에디터에서 WebGL 빌드를 갱신합니다.
+
+1. Unity 에디터에서 `unity-office/` 프로젝트를 엽니다.
+2. 스크립트 컴파일이 완료된 뒤 상단 메뉴에서 **`LocalPixelOffice > Build WebGL to python-app`**을 실행합니다.
+3. 빌드 산출물이 `python-app/local_pixel_office/unity_bridge/webgl_build/`에 반영되며, 앱 재시작 시 PyQt6의 `QWebEngineView`와 `QWebChannel`을 통해 자동 로드됩니다.
+
+---
 
 ## 프로젝트 구조
 
 ```text
 local-pixel-office/
-├── docs/images/           # GitHub README 스크린샷·미리보기
-├── python-app/            # 메인 앱 (PyQt6)
-│   ├── assets/            # 스프라이트·레이아웃
-│   ├── docs/              # USER_GUIDE, INSTALL, PRIVACY, 빌드
-│   ├── local_pixel_office/
-│   ├── skills/            # 역할별 프롬프트 팩
-│   ├── tests/
-│   ├── run.sh
-│   └── build_macos_app.sh
-├── .github/workflows/ci.yml
-├── LICENSE
-└── README.md
+├── docs/images/                      # README 미리보기 이미지
+├── python-app/                       # 메인 데스크톱 앱 (PyQt6)
+│   ├── assets/                       # 2D 스프라이트 및 오피스 레이아웃 JSON
+│   ├── local_pixel_office/           # 핵심 패키지
+│   │   ├── gui/                      # 메인 윈도우, 채팅, 아티팩트, 설정, Unity 뷰어
+│   │   ├── unity_bridge/             # 로컬 HTTP 서버 및 QWebChannel 프로토콜
+│   │   ├── mcp/                      # 로컬 MCP 서버 및 도구 어댑터
+│   │   ├── rag/                      # 문서 인덱서 및 폴더 감시
+│   │   └── schedule/                 # 예약 작업 상태 관리
+│   ├── skills/                       # 에이전트 역할별 런타임 스킬 프롬프트 (.md)
+│   ├── tests/                        # 단위·통합 테스트
+│   ├── run.sh                        # 개발 실행 스크립트
+│   └── build_macos_app.sh            # macOS .app 빌드 스크립트
+├── unity-office/                     # Unity 2.5D 아이소메트릭 오피스 프로젝트
+├── .github/workflows/ci.yml          # GitHub Actions CI
+├── LICENSE                           # MIT License
+└── README.md                         # 프로젝트 통합 문서
 ```
 
-## 개발 · CI
+---
+
+## 개인정보 및 로컬 데이터
+
+- 설정, 대화 기록, RAG 인덱스, 감사 로그는 모두 사용자 로컬 디렉터리(`~/.local-pixel-office/`)에만 저장됩니다.
+- 민감한 자격 증명(Jamf Pro 등)은 macOS Keychain에 저장하며 평문 설정 파일에 기록하지 않습니다.
+- 웹 검색 옵션을 명시적으로 활성화하지 않는 한 외부 서버로 대화 내용을 전송하지 않습니다.
+
+---
+
+## 개발 및 테스트
 
 ```bash
 cd python-app
-python3 -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
-ruff check local_pixel_office tests
-pytest
+
+# 정적 검사
+python3 -m pyflakes local_pixel_office tests
+
+# 테스트 실행 (macOS 헤드리스 환경)
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest
 ```
 
-GitHub Actions: push/PR 시 `pytest` + `ruff` ([ci.yml](.github/workflows/ci.yml))
-
-## 문서
-
-| 문서 | 설명 |
-|------|------|
-| [USER_GUIDE](python-app/docs/USER_GUIDE.md) | 시나리오·보안·생산성 기능 |
-| [INSTALL](python-app/docs/INSTALL.md) | 설치 |
-| [PRIVACY](python-app/docs/PRIVACY.md) | 개인정보·로컬 데이터 |
-| [BUILD_AND_NOTARIZE](python-app/docs/BUILD_AND_NOTARIZE.md) | .app 빌드·공증 |
-| [python-app/README](python-app/README.md) | 개발자용 상세 |
+---
 
 ## 라이선스
 
-[MIT](LICENSE)
+MIT License — 자세한 내용은 [LICENSE](LICENSE)를 참고하세요.

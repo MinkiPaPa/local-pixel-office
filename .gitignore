@@ -11,6 +11,19 @@ build/
 *.egg-info/
 *.tmp
 
+# Unity project generated folders
+unity-office/Library/
+unity-office/Temp/
+unity-office/Logs/
+unity-office/Obj/
+unity-office/UserSettings/
+unity-office/MemoryCaptures/
+unity-office/*.csproj
+unity-office/*.sln
+
+# Unity WebGL build output (rebuild from unity-office)
+python-app/assets/unity_webgl/
+
 # Local theme restore backups (not for release)
 python-app/assets/_theme_backup/
 
